@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; font-size: 12px; padding: 12px; color: #333; background: #fff; }
+    .status { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; }
+    .dot.connected { background: #0fa958; }
+    .dot.disconnected { background: #f24822; }
+    .dot.reconnecting { background: #f5a623; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .label { font-weight: 500; }
+    .info { color: #888; font-size: 11px; }
+    button { padding: 6px 12px; border: 1px solid #ddd; border-radius: 4px; background: #f5f5f5; cursor: pointer; font-size: 11px; }
+    button:hover { background: #eee; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .config { margin-top: 12px; }
+    .config label { display: block; font-size: 11px; color: #666; margin-bottom: 4px; }
+    .config input { width: 100%; padding: 4px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 11px; }
+    .log { margin-top: 12px; max-height: 150px; overflow-y: auto; font-family: monospace; font-size: 10px; color: #666; background: #f9f9f9; border-radius: 4px; padding: 8px; }
+    .log-entry { margin-bottom: 2px; }
+  </style>
+</head>
+<body>
+  <div class="status">
+    <div class="dot disconnected" id="dot"></div>
+    <span class="label" id="statusText">Disconnected</span>
+    <button id="connectBtn" onclick="toggleConnection()">Connect</button>
+  </div>
+  <div class="config">
+    <label>Relay URL</label>
+    <input id="relayUrl" type="text" value="ws://localhost:3055" />
+    <label style="margin-top: 8px;">Channel ID</label>
+    <input id="channelId" type="text" value="default" />
+  </div>
+  <div class="log" id="log"></div>
+
+  <script>
+    let ws = null;
+    let reconnectTimer = null;
+    let reconnectAttempt = 0;
+    const RECONNECT_DELAYS = [1000, 2000, 4000, 8000, 16000, 30000];
+
+    function log(msg) {
+      const el = document.getElementById('log');
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      entry.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+      el.appendChild(entry);
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function setStatus(status) {
+      const dot = document.getElementById('dot');
+      const text = document.getElementById('statusText');
+      const btn = document.getElementById('connectBtn');
+      dot.className = 'dot ' + status;
+      text.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+      btn.textContent = status === 'connected' ? 'Disconnect' : 'Connect';
+      btn.disabled = status === 'reconnecting';
+    }
+
+    function connect() {
+      const url = document.getElementById('relayUrl').value;
+      const channelId = document.getElementById('channelId').value;
+
+      log('Connecting to ' + url + '...');
+      setStatus('reconnecting');
+
+      try {
+        ws = new WebSocket(url);
+      } catch(e) {
+        log('Failed to create WebSocket: ' + e.message);
+        setStatus('disconnected');
+        return;
+      }
+
+      ws.onopen = function() {
+        log('Connected');
+        setStatus('connected');
+        reconnectAttempt = 0;
+        // Join channel as plugin
+        const joinMsg = JSON.stringify({
+          id: crypto.randomUUID(),
+          type: 'CHANNEL',
+          channelId: channelId,
+          timestamp: Date.now(),
+          action: 'join',
+          role: 'plugin'
+        });
+        ws.send(joinMsg);
+        log('Joined channel: ' + channelId);
+      };
+
+      ws.onmessage = function(event) {
+        let msg;
+        try { msg = JSON.parse(event.data); } catch { return; }
+
+        if (msg.type === 'COMMAND') {
+          log('CMD: ' + msg.command);
+          // Forward to plugin code.ts
+          parent.postMessage({ pluginMessage: { type: 'ws-message', data: msg } }, '*');
+        } else if (msg.type === 'CHANNEL') {
+          log('Channel: ' + msg.action + ' ' + (msg.data?.success ? 'OK' : ''));
+        }
+      };
+
+      ws.onclose = function() {
+        log('Disconnected');
+        setStatus('disconnected');
+        ws = null;
+        scheduleReconnect();
+      };
+
+      ws.onerror = function(err) {
+        log('Error: connection failed');
+      };
+    }
+
+    function disconnect() {
+      if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+      reconnectAttempt = 0;
+      if (ws) { ws.close(); ws = null; }
+      setStatus('disconnected');
+      log('Disconnected by user');
+    }
+
+    function toggleConnection() {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        disconnect();
+      } else {
+        connect();
+      }
+    }
+
+    function scheduleReconnect() {
+      const delay = RECONNECT_DELAYS[Math.min(reconnectAttempt, RECONNECT_DELAYS.length - 1)];
+      reconnectAttempt++;
+      log('Reconnecting in ' + delay + 'ms (attempt ' + reconnectAttempt + ')');
+      setStatus('reconnecting');
+      reconnectTimer = setTimeout(connect, delay);
+    }
+
+    // Receive responses from code.ts
+    window.onmessage = function(event) {
+      const msg = event.data.pluginMessage;
+      if (!msg) return;
+      if (msg.type === 'ws-send' && ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(msg.data));
+      }
+    };
+
+    // Auto-connect on load
+    connect();
+  </script>
+</body>
+</html>
