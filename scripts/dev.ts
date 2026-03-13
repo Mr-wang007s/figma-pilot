@@ -1,7 +1,8 @@
-import { spawn, ChildProcess } from 'child_process';
+import { spawn, execSync, ChildProcess } from 'child_process';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { watch } from 'fs';
+import { createConnection } from 'net';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, '..');
@@ -23,6 +24,7 @@ async function build(): Promise<boolean> {
     const proc = spawn('npm', ['run', 'build'], {
       cwd: root,
       stdio: ['ignore', 'pipe', 'pipe'],
+      shell: true,
     });
 
     let stderr = '';
@@ -42,11 +44,79 @@ async function build(): Promise<boolean> {
   });
 }
 
-function startRelay() {
+/** Check if a port is in use by attempting a TCP connection */
+function isPortInUse(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const conn = createConnection({ port, host: '127.0.0.1' });
+    conn.on('connect', () => { conn.destroy(); resolve(true); });
+    conn.on('error', () => { resolve(false); });
+    // Timeout after 500ms — treat as not in use
+    conn.setTimeout(500, () => { conn.destroy(); resolve(false); });
+  });
+}
+
+/** Find the PID occupying a port and kill it (Windows) */
+function killPortOccupier(port: number): boolean {
+  try {
+    const output = execSync(`netstat -ano | findstr :${port} | findstr LISTENING`, {
+      encoding: 'utf-8',
+      timeout: 5000,
+    });
+    // Parse PID from netstat output (last column)
+    const pids = new Set<string>();
+    for (const line of output.trim().split('\n')) {
+      const parts = line.trim().split(/\s+/);
+      const pid = parts[parts.length - 1];
+      if (pid && /^\d+$/.test(pid) && pid !== '0') pids.add(pid);
+    }
+    if (pids.size === 0) return false;
+
+    for (const pid of pids) {
+      log('relay', `Killing process PID ${pid} occupying port ${port}...`);
+      try {
+        execSync(`taskkill /F /PID ${pid}`, { encoding: 'utf-8', timeout: 5000 });
+        log('relay', `Process ${pid} killed successfully`);
+      } catch {
+        // On non-Windows, try SIGKILL
+        try {
+          process.kill(parseInt(pid, 10), 'SIGKILL');
+          log('relay', `Process ${pid} killed via SIGKILL`);
+        } catch {
+          log('relay', `Failed to kill process ${pid} — you may need to do it manually`);
+          return false;
+        }
+      }
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function startRelay() {
   if (relayProcess) {
     log('relay', 'Stopping previous relay...');
     relayProcess.kill('SIGTERM');
     relayProcess = null;
+    // Give it a moment to release the port
+    await new Promise((r) => setTimeout(r, 500));
+  }
+
+  // Check if port is already in use
+  const portNum = parseInt(PORT, 10);
+  if (await isPortInUse(portNum)) {
+    log('relay', `⚠ Port ${PORT} is already in use — attempting to free it...`);
+    const killed = killPortOccupier(portNum);
+    if (killed) {
+      // Wait for port to be released
+      await new Promise((r) => setTimeout(r, 1000));
+      if (await isPortInUse(portNum)) {
+        log('relay', `Port ${PORT} is still in use after kill attempt. Retrying in 2s...`);
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+    } else {
+      log('relay', `Could not auto-free port ${PORT}. Trying to start anyway...`);
+    }
   }
 
   log('relay', `Starting relay on port ${PORT}...`);
@@ -68,7 +138,7 @@ function debouncedRebuild() {
   buildTimeout = setTimeout(async () => {
     const ok = await build();
     if (ok) {
-      startRelay();
+      await startRelay();
     }
   }, 500);
 }
@@ -81,7 +151,7 @@ async function main() {
   if (!ok) {
     log('dev', 'Initial build failed. Fix errors and save to retry.');
   } else {
-    startRelay();
+    await startRelay();
   }
 
   // Watch for source changes (recursive)

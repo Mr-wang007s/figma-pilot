@@ -3,118 +3,335 @@
 <head>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; font-size: 12px; padding: 12px; color: #333; background: #fff; }
-    .status { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 12px; padding: 12px; color: var(--figma-color-text, #333);
+      background: var(--figma-color-bg, #fff);
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px; padding-bottom: 8px;
+      border-bottom: 1px solid var(--figma-color-border, #e5e5e5);
+    }
+    .header h2 { font-size: 13px; font-weight: 600; }
+    .badge {
+      font-size: 10px; padding: 2px 6px; border-radius: 8px;
+      font-weight: 500; letter-spacing: 0.3px;
+    }
+    .badge.connected { background: #e6f7ed; color: #0fa958; }
+    .badge.disconnected { background: #fde8e8; color: #f24822; }
+    .badge.reconnecting { background: #fef3e2; color: #f5a623; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    /* ── Editor info ── */
+    .editor-info {
+      background: var(--figma-color-bg-secondary, #f5f5f5);
+      border-radius: 6px; padding: 8px 10px; margin-bottom: 10px;
+      font-size: 11px; color: var(--figma-color-text-secondary, #888);
+    }
+    .editor-info span { font-weight: 500; color: var(--figma-color-text, #333); }
+
+    /* ── Status panel ── */
+    .status-row {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
     .dot.connected { background: #0fa958; }
     .dot.disconnected { background: #f24822; }
     .dot.reconnecting { background: #f5a623; animation: pulse 1s infinite; }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
-    .label { font-weight: 500; }
-    .info { color: #888; font-size: 11px; }
-    button { padding: 6px 12px; border: 1px solid #ddd; border-radius: 4px; background: #f5f5f5; cursor: pointer; font-size: 11px; }
-    button:hover { background: #eee; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .config { margin-top: 12px; }
-    .config label { display: block; font-size: 11px; color: #666; margin-bottom: 4px; }
-    .config input { width: 100%; padding: 4px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 11px; }
-    .log { margin-top: 12px; max-height: 150px; overflow-y: auto; font-family: monospace; font-size: 10px; color: #666; background: #f9f9f9; border-radius: 4px; padding: 8px; }
-    .log-entry { margin-bottom: 2px; }
+    .status-label { font-weight: 500; flex: 1; }
+    .status-detail { font-size: 10px; color: var(--figma-color-text-secondary, #888); }
+
+    /* ── Controls ── */
+    .controls { display: flex; gap: 6px; margin-bottom: 10px; }
+    button {
+      padding: 6px 12px; border: 1px solid var(--figma-color-border, #ddd);
+      border-radius: 6px; background: var(--figma-color-bg-secondary, #f5f5f5);
+      cursor: pointer; font-size: 11px; font-weight: 500;
+      color: var(--figma-color-text, #333); transition: background 0.15s;
+    }
+    button:hover { background: var(--figma-color-bg-hover, #eee); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.primary {
+      background: #18a0fb; color: #fff; border-color: #18a0fb;
+    }
+    button.primary:hover { background: #0d8de5; }
+    button.danger { color: #f24822; }
+
+    /* ── Config ── */
+    .config { margin-bottom: 10px; }
+    .config label {
+      display: block; font-size: 10px; font-weight: 500;
+      color: var(--figma-color-text-secondary, #666);
+      margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .config input {
+      width: 100%; padding: 5px 8px;
+      border: 1px solid var(--figma-color-border, #ddd); border-radius: 4px;
+      font-size: 11px; background: var(--figma-color-bg, #fff);
+      color: var(--figma-color-text, #333); margin-bottom: 8px;
+    }
+    .config input:focus { outline: none; border-color: #18a0fb; }
+
+    /* ── Stats ── */
+    .stats {
+      display: flex; gap: 12px; margin-bottom: 10px;
+      font-size: 10px; color: var(--figma-color-text-secondary, #888);
+    }
+    .stats .stat-val { font-weight: 600; color: var(--figma-color-text, #333); }
+
+    /* ── Log ── */
+    .log {
+      max-height: 240px; overflow-y: auto;
+      font-family: 'SF Mono', 'Menlo', monospace; font-size: 10px;
+      color: var(--figma-color-text-secondary, #666);
+      background: var(--figma-color-bg-secondary, #f9f9f9);
+      border-radius: 6px; padding: 8px; line-height: 1.5;
+    }
+    .log-entry { margin-bottom: 2px; word-break: break-all; }
+    .log-entry.error { color: #f24822; }
+    .log-entry.success { color: #0fa958; }
+    .log-entry.cmd { color: #18a0fb; font-weight: 600; }
+    .log-entry.detail { color: #9b59b6; padding-left: 12px; font-size: 9px; }
+    .log-entry.relay { color: #e67e22; }
+    .log-entry.forward { color: #2ecc71; padding-left: 12px; }
+    .log-entry.separator { color: #ccc; font-size: 9px; border-bottom: 1px dashed #e0e0e0; margin: 4px 0; padding-bottom: 2px; }
   </style>
 </head>
 <body>
-  <div class="status">
-    <div class="dot disconnected" id="dot"></div>
-    <span class="label" id="statusText">Disconnected</span>
-    <button id="connectBtn" onclick="toggleConnection()">Connect</button>
+  <!-- Header -->
+  <div class="header">
+    <h2>Design Pilot</h2>
+    <span class="badge disconnected" id="badge">Disconnected</span>
   </div>
+
+  <!-- Editor info -->
+  <div class="editor-info" id="editorInfo">Waiting for editor info…</div>
+
+  <!-- Connection config -->
   <div class="config">
     <label>Relay URL</label>
     <input id="relayUrl" type="text" value="ws://localhost:3055" />
-    <label style="margin-top: 8px;">Channel ID</label>
+    <label>Channel ID</label>
     <input id="channelId" type="text" value="default" />
   </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <button class="primary" id="connectBtn" onclick="toggleConnection()">Connect</button>
+    <button id="clearBtn" onclick="clearLog()">Clear Log</button>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div>Commands: <span class="stat-val" id="cmdCount">0</span></div>
+    <div>Errors: <span class="stat-val" id="errCount">0</span></div>
+    <div>Uptime: <span class="stat-val" id="uptime">-</span></div>
+  </div>
+
+  <!-- Log -->
   <div class="log" id="log"></div>
 
   <script>
+    /* ── State ── */
     let ws = null;
     let reconnectTimer = null;
     let reconnectAttempt = 0;
+    let connectedAt = null;
+    let uptimeTimer = null;
+    let cmdTotal = 0;
+    let errTotal = 0;
+
+    const MAX_LOG = 200;
+
+    /** UUID generator with fallback for non-secure contexts (Figma iframe) */
+    function uuid() {
+      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        try { return crypto.randomUUID(); } catch (_e) { /* fallback below */ }
+      }
+      // Fallback: simple UUID v4 generation
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+        var r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+      });
+    }
     const RECONNECT_DELAYS = [1000, 2000, 4000, 8000, 16000, 30000];
 
-    function log(msg) {
+    /* ── Logging ── */
+    function log(msg, cls) {
       const el = document.getElementById('log');
       const entry = document.createElement('div');
-      entry.className = 'log-entry';
-      entry.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+      entry.className = 'log-entry' + (cls ? ' ' + cls : '');
+      const ts = new Date().toLocaleTimeString();
+      entry.textContent = `[${ts}] ${msg}`;
       el.appendChild(entry);
+      // Trim old entries
+      while (el.children.length > MAX_LOG) el.removeChild(el.firstChild);
       el.scrollTop = el.scrollHeight;
     }
 
-    function setStatus(status) {
-      const dot = document.getElementById('dot');
-      const text = document.getElementById('statusText');
-      const btn = document.getElementById('connectBtn');
-      dot.className = 'dot ' + status;
-      text.textContent = status.charAt(0).toUpperCase() + status.slice(1);
-      btn.textContent = status === 'connected' ? 'Disconnect' : 'Connect';
-      btn.disabled = status === 'reconnecting';
+    function clearLog() {
+      document.getElementById('log').innerHTML = '';
     }
 
-    function connect() {
-      const url = document.getElementById('relayUrl').value;
-      const channelId = document.getElementById('channelId').value;
+    /* ── Status ── */
+    function setStatus(status) {
+      const badge = document.getElementById('badge');
+      const btn = document.getElementById('connectBtn');
+      badge.className = 'badge ' + status;
+      badge.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+      if (status === 'connected') {
+        btn.textContent = 'Disconnect';
+        btn.className = 'danger';
+      } else {
+        btn.textContent = 'Connect';
+        btn.className = 'primary';
+      }
+      btn.disabled = (status === 'reconnecting');
+    }
 
-      log('Connecting to ' + url + '...');
+    /* ── Uptime ── */
+    function startUptime() {
+      connectedAt = Date.now();
+      uptimeTimer = setInterval(updateUptime, 1000);
+      updateUptime();
+    }
+
+    function stopUptime() {
+      if (uptimeTimer) clearInterval(uptimeTimer);
+      uptimeTimer = null;
+      document.getElementById('uptime').textContent = '-';
+    }
+
+    function updateUptime() {
+      if (!connectedAt) return;
+      const sec = Math.floor((Date.now() - connectedAt) / 1000);
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      document.getElementById('uptime').textContent = m > 0 ? `${m}m ${s}s` : `${s}s`;
+    }
+
+    function updateStats() {
+      document.getElementById('cmdCount').textContent = cmdTotal;
+      document.getElementById('errCount').textContent = errTotal;
+    }
+
+    /* ── Connection ── */
+    function connect() {
+      const url = document.getElementById('relayUrl').value.trim();
+      const channelId = document.getElementById('channelId').value.trim();
+
+      if (!url) { log('Relay URL is empty', 'error'); return; }
+
+      log('Connecting to ' + url + '…');
       setStatus('reconnecting');
 
       try {
         ws = new WebSocket(url);
-      } catch(e) {
-        log('Failed to create WebSocket: ' + e.message);
+      } catch (e) {
+        log('Failed to create WebSocket: ' + e.message, 'error');
         setStatus('disconnected');
         return;
       }
 
-      ws.onopen = function() {
-        log('Connected');
+      ws.onopen = function () {
+        log('Connected', 'success');
         setStatus('connected');
         reconnectAttempt = 0;
+        startUptime();
+
         // Join channel as plugin
-        const joinMsg = JSON.stringify({
-          id: crypto.randomUUID(),
-          type: 'CHANNEL',
-          channelId: channelId,
-          timestamp: Date.now(),
-          action: 'join',
-          role: 'plugin'
-        });
-        ws.send(joinMsg);
-        log('Joined channel: ' + channelId);
+        try {
+          var joinMsg = JSON.stringify({
+            id: uuid(),
+            type: 'CHANNEL',
+            channelId: channelId,
+            timestamp: Date.now(),
+            action: 'join',
+            role: 'plugin',
+          });
+          log('Sending channel join: ' + joinMsg.slice(0, 120), 'relay');
+          ws.send(joinMsg);
+          log('Joined channel: ' + channelId, 'success');
+        } catch (joinErr) {
+          log('⚠ Failed to join channel: ' + (joinErr.message || joinErr), 'error');
+          errTotal++; updateStats();
+        }
+
+        // Request editor info from code.ts
+        parent.postMessage({ pluginMessage: { type: 'get-editor-info' } }, '*');
       };
 
-      ws.onmessage = function(event) {
+      ws.onmessage = function (event) {
         let msg;
-        try { msg = JSON.parse(event.data); } catch { return; }
+        try { msg = JSON.parse(event.data); } catch (_e) {
+          log('⚠ Failed to parse message: ' + event.data.slice(0, 100), 'error');
+          return;
+        }
 
         if (msg.type === 'COMMAND') {
-          log('CMD: ' + msg.command);
+          cmdTotal++;
+          updateStats();
+          const cmdId = (msg.id || '').slice(0, 8);
+          log('━━━ COMMAND #' + cmdTotal + ' ━━━', 'separator');
+          log('← CMD: ' + msg.command + '  [id:' + cmdId + ']', 'cmd');
+
+          // Show params summary
+          if (msg.params) {
+            const paramKeys = Object.keys(msg.params);
+            const paramSummary = paramKeys.map(k => {
+              const v = msg.params[k];
+              const vs = typeof v === 'string' ? (v.length > 80 ? v.slice(0, 80) + '…' : v) : JSON.stringify(v);
+              return k + '=' + vs;
+            }).join(', ');
+            log('  params: ' + (paramSummary || '(none)'), 'detail');
+          }
+
+          // Track command timing
+          if (!window._cmdTimers) window._cmdTimers = {};
+          window._cmdTimers[msg.id] = Date.now();
+
+          log('  ➜ Forwarding to code.ts (Figma sandbox)…', 'forward');
           // Forward to plugin code.ts
           parent.postMessage({ pluginMessage: { type: 'ws-message', data: msg } }, '*');
         } else if (msg.type === 'CHANNEL') {
-          log('Channel: ' + msg.action + ' ' + (msg.data?.success ? 'OK' : ''));
+          const action = msg.action || '';
+          const success = msg.data?.success;
+          log('📡 Channel ' + action + (success ? ' ✓' : success === false ? ' ✗' : ''), success === false ? 'error' : 'relay');
+          if (msg.data && action === 'list') {
+            const channels = msg.data.channels || [];
+            channels.forEach(ch => {
+              const roles = (ch.clients || []).map(c => c.role).join(', ');
+              log('  ch:"' + ch.id + '" clients=[' + roles + ']', 'detail');
+            });
+          }
+        } else if (msg.type === 'HEARTBEAT') {
+          // Respond to relay heartbeat (silent, no log to avoid noise)
+          ws.send(JSON.stringify({
+            id: uuid(),
+            type: 'HEARTBEAT',
+            channelId: msg.channelId || '',
+            timestamp: Date.now(),
+          }));
+        } else {
+          log('← Unknown msg type: ' + msg.type, 'relay');
         }
       };
 
-      ws.onclose = function() {
+      ws.onclose = function () {
         log('Disconnected');
         setStatus('disconnected');
         ws = null;
+        stopUptime();
         scheduleReconnect();
       };
 
-      ws.onerror = function(err) {
-        log('Error: connection failed');
+      ws.onerror = function () {
+        errTotal++;
+        updateStats();
+        log('Connection error', 'error');
       };
     }
 
@@ -123,6 +340,7 @@
       reconnectAttempt = 0;
       if (ws) { ws.close(); ws = null; }
       setStatus('disconnected');
+      stopUptime();
       log('Disconnected by user');
     }
 
@@ -137,21 +355,85 @@
     function scheduleReconnect() {
       const delay = RECONNECT_DELAYS[Math.min(reconnectAttempt, RECONNECT_DELAYS.length - 1)];
       reconnectAttempt++;
-      log('Reconnecting in ' + delay + 'ms (attempt ' + reconnectAttempt + ')');
+      log('Reconnecting in ' + (delay / 1000) + 's (attempt ' + reconnectAttempt + ')');
       setStatus('reconnecting');
       reconnectTimer = setTimeout(connect, delay);
     }
 
-    // Receive responses from code.ts
-    window.onmessage = function(event) {
+    /* ── Messages from code.ts ── */
+    window.onmessage = function (event) {
       const msg = event.data.pluginMessage;
       if (!msg) return;
+
+      // Forward response to relay
       if (msg.type === 'ws-send' && ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify(msg.data));
+        const respData = msg.data;
+        const ok = respData.success;
+        const reqId = (respData.requestId || '').slice(0, 8);
+
+        // Compute elapsed time
+        let elapsed = '';
+        if (window._cmdTimers && window._cmdTimers[respData.requestId]) {
+          const ms = Date.now() - window._cmdTimers[respData.requestId];
+          elapsed = ' (' + ms + 'ms)';
+          delete window._cmdTimers[respData.requestId];
+        }
+
+        if (!ok) { errTotal++; updateStats(); }
+
+        log('  ← code.ts returned' + elapsed, 'forward');
+
+        // Show result summary
+        if (ok && respData.data) {
+          const data = respData.data;
+          let summary = '';
+          if (data.results && Array.isArray(data.results)) {
+            summary = data.results.length + ' result(s): ' + data.results.map(r =>
+              (r.operation || '?') + (r.binding ? '[' + r.binding + ']' : '') + (r.success ? '✓' : '✗')
+            ).join(', ');
+          } else if (data.fileName || data.editorType) {
+            summary = 'editor=' + (data.editorType || '?') + ' file="' + (data.fileName || '?') + '"';
+          } else {
+            const keys = Object.keys(data);
+            summary = keys.slice(0, 5).join(', ') + (keys.length > 5 ? '… (' + keys.length + ' keys)' : '');
+          }
+          if (summary) log('  result: ' + summary, 'detail');
+        } else if (!ok && respData.error) {
+          log('  error: [' + (respData.error.code || '?') + '] ' + (respData.error.message || ''), 'error');
+        }
+
+        ws.send(JSON.stringify(respData));
+        log('→ RESP [id:' + reqId + '] ' + (ok ? '✓ success' : '✗ failed') + elapsed, ok ? 'success' : 'error');
+        return;
+      }
+
+      // ws-send but no WS connection
+      if (msg.type === 'ws-send' && (!ws || ws.readyState !== WebSocket.OPEN)) {
+        errTotal++; updateStats();
+        log('⚠ Cannot send response: WebSocket not connected!', 'error');
+        return;
+      }
+
+      // Heartbeat pong from code.ts
+      if (msg.type === 'heartbeat-pong') return;
+
+      // Log messages from code.ts (handler processing info)
+      if (msg.type === 'log') {
+        const levelClass = msg.level === 'error' ? 'error' : msg.level === 'success' ? 'success' : 'forward';
+        log('  🔧 ' + msg.message, levelClass);
+        return;
+      }
+
+      // Editor info from code.ts
+      if (msg.type === 'editor-info' && msg.data) {
+        const d = msg.data;
+        document.getElementById('editorInfo').innerHTML =
+          'Editor: <span>' + d.editorType + '</span> · File: <span>' + d.fileName + '</span> · Page: <span>' + d.currentPage + '</span>';
+        return;
       }
     };
 
-    // Auto-connect on load
+    /* ── Auto-connect on load ── */
     connect();
   </script>
 </body>

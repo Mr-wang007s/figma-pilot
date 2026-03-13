@@ -96,13 +96,8 @@ function parseLine(text: string, line: number): ParsedOperation {
 
   let args: Record<string, unknown>;
   try {
-    // Parse the JSON-like props object
-    // Convert unquoted keys to quoted keys for JSON.parse
-    const jsonStr = propsStr
-      .replace(/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:/g, '$1"$2":')
-      .replace(/'/g, '"');
-    args = JSON.parse(jsonStr);
-  } catch {
+    args = parseJSObject(propsStr);
+  } catch (_e) {
     throw new Error(`Failed to parse properties: ${propsStr}`);
   }
 
@@ -131,6 +126,166 @@ function findTopLevelComma(str: string): number {
     else if (ch === ',' && depth === 0) return i;
   }
   return -1;
+}
+
+// ── JS-like object parser (handles unquoted keys & values) ──────────
+
+/**
+ * Parse a JS-like object literal string into a plain object.
+ * Supports: unquoted keys, unquoted string values (e.g. SOLID, #FF0000),
+ * numbers, booleans, null, nested objects and arrays.
+ */
+function parseJSObject(str: string): Record<string, unknown> {
+  let pos = 0;
+
+  function skipWhitespace() {
+    while (pos < str.length && /\s/.test(str[pos])) pos++;
+  }
+
+  function peek(): string {
+    return str[pos] ?? '';
+  }
+
+  function consume(expected?: string): string {
+    const ch = str[pos];
+    if (expected && ch !== expected) {
+      throw new Error(`Expected '${expected}' at position ${pos}, got '${ch || 'EOF'}'`);
+    }
+    pos++;
+    return ch;
+  }
+
+  function parseString(quote: string): string {
+    consume(quote);
+    let result = '';
+    while (pos < str.length && str[pos] !== quote) {
+      if (str[pos] === '\\') {
+        pos++; // skip backslash
+        const esc = str[pos];
+        if (esc === 'n') result += '\n';
+        else if (esc === 't') result += '\t';
+        else if (esc === '\\') result += '\\';
+        else if (esc === quote) result += quote;
+        else result += esc;
+      } else {
+        result += str[pos];
+      }
+      pos++;
+    }
+    consume(quote);
+    return result;
+  }
+
+  function parseValue(): unknown {
+    skipWhitespace();
+    const ch = peek();
+
+    // String
+    if (ch === '"' || ch === "'") return parseString(ch);
+
+    // Array
+    if (ch === '[') return parseArray();
+
+    // Object
+    if (ch === '{') return parseObject();
+
+    // Number, boolean, null, or unquoted string/identifier
+    return parseAtom();
+  }
+
+  function parseAtom(): unknown {
+    skipWhitespace();
+    // Collect characters until we hit a delimiter
+    let atom = '';
+    while (pos < str.length) {
+      const ch = str[pos];
+      if (ch === ',' || ch === '}' || ch === ']' || ch === ')') break;
+      // Stop at ':' only if inside an object key context — but here we're parsing values,
+      // so allow ':' only within something like #FF:AA? No — just break at known delimiters.
+      atom += ch;
+      pos++;
+    }
+    atom = atom.trim();
+
+    if (atom === '') throw new Error(`Unexpected end of input at position ${pos}`);
+    if (atom === 'true') return true;
+    if (atom === 'false') return false;
+    if (atom === 'null') return null;
+
+    // Try number
+    const num = Number(atom);
+    if (!isNaN(num) && atom !== '') return num;
+
+    // Otherwise treat as unquoted string (e.g. SOLID, #FFFFFF, FRAME)
+    return atom;
+  }
+
+  function parseArray(): unknown[] {
+    consume('[');
+    const arr: unknown[] = [];
+    skipWhitespace();
+    if (peek() === ']') { consume(']'); return arr; }
+
+    arr.push(parseValue());
+    skipWhitespace();
+    while (peek() === ',') {
+      consume(',');
+      skipWhitespace();
+      if (peek() === ']') break; // trailing comma
+      arr.push(parseValue());
+      skipWhitespace();
+    }
+    consume(']');
+    return arr;
+  }
+
+  function parseObject(): Record<string, unknown> {
+    consume('{');
+    const obj: Record<string, unknown> = {};
+    skipWhitespace();
+    if (peek() === '}') { consume('}'); return obj; }
+
+    parseKeyValue(obj);
+    skipWhitespace();
+    while (peek() === ',') {
+      consume(',');
+      skipWhitespace();
+      if (peek() === '}') break; // trailing comma
+      parseKeyValue(obj);
+      skipWhitespace();
+    }
+    consume('}');
+    return obj;
+  }
+
+  function parseKeyValue(obj: Record<string, unknown>) {
+    skipWhitespace();
+    let key: string;
+    const ch = peek();
+    if (ch === '"' || ch === "'") {
+      key = parseString(ch);
+    } else {
+      // Unquoted key — collect until ':'
+      key = '';
+      while (pos < str.length && str[pos] !== ':') {
+        key += str[pos];
+        pos++;
+      }
+      key = key.trim();
+    }
+    skipWhitespace();
+    consume(':');
+    const value = parseValue();
+    obj[key] = value;
+  }
+
+  skipWhitespace();
+  const result = parseObject();
+  skipWhitespace();
+  if (pos < str.length) {
+    throw new Error(`Unexpected character '${str[pos]}' at position ${pos} after object end`);
+  }
+  return result;
 }
 
 /** Validate binding references in a batch of operations */

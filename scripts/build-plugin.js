@@ -12,7 +12,7 @@ async function buildPlugin() {
       bundle: true,
       outfile: resolve(root, 'dist/plugin/code.js'),
       format: 'iife',
-      target: 'es2020',
+      target: 'es2017',
       platform: 'browser',
       sourcemap: false,
       minify: false,

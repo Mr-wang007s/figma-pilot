@@ -1,6 +1,31 @@
-node_modules/
+# Build output
 dist/
-*.tsbuildinfo
+
+# Dependencies
+node_modules/
+
+# Database
+*.db
+*.db-shm
+*.db-wal
+
+# IDE / Editor
+.vscode/
+.idea/
+
+# OS
 .DS_Store
-*.log
-docs/
+Thumbs.db
+
+# Local config
+mcp-config.json
+
+# Debug / test scripts
+_*.cjs
+_*.js
+
+# CodeBuddy memory
+.codebuddy/memory/
+
+# Misc junk files
+{try{const
