@@ -1,0 +1,12 @@
+id: TC016
+name: Get editor state
+tier: 1
+tags: [get_editor_state]
+prompt: |
+  Use the get_editor_state tool to check the current Figma editor state.
+  Report the current page name and any selected nodes.
+max_tool_calls: 2
+timeout: 15000
+assertions:
+  L0:
+    - type: no_error

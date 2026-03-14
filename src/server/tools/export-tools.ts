@@ -1,8 +1,22 @@
 import { z } from 'zod';
+import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import type { ToolDefinition } from './define-tool.js';
 import type { ZodRawShape } from 'zod';
 import { CommandType } from '../../shared/types.js';
 import { EXPORT_TIMEOUT } from '../../shared/constants.js';
+
+/** Save base64 binary data to a temp file and return its path */
+function saveExportToFile(base64: string, format: string): string {
+  const dir = join(tmpdir(), 'figma-pilot-exports');
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+  const ext = format.toLowerCase();
+  const filename = `export-${Date.now()}.${ext}`;
+  const filePath = join(dir, filename);
+  writeFileSync(filePath, Buffer.from(base64, 'base64'));
+  return filePath;
+}
 
 /**
  * Export & viewport tools: export_nodes, set_viewport
@@ -26,6 +40,51 @@ export const exportTools: ToolDefinition<ZodRawShape>[] = [
     },
     command: CommandType.EXPORT_NODES,
     timeout: EXPORT_TIMEOUT,
+    transformResult: (result) => {
+      const { data, format, size } = result as { data: string; format: string; size: number };
+
+      // SVG is text-based, return as text content
+      if (format === 'SVG') {
+        return {
+          content: [
+            { type: 'text' as const, text: data },
+          ],
+        };
+      }
+
+      // Binary formats → MCP ImageContent + saved file
+      const mimeMap: Record<string, string> = {
+        PNG: 'image/png',
+        JPEG: 'image/jpeg',
+        WEBP: 'image/webp',
+        PDF: 'application/pdf',
+      };
+      const mimeType = mimeMap[format] ?? 'application/octet-stream';
+
+      // Save to temp file so clients that don't render ImageContent can still access it
+      let filePath: string | undefined;
+      try {
+        filePath = saveExportToFile(data, format);
+      } catch {
+        // Ignore file-save errors; image content is still returned below
+      }
+
+      return {
+        content: [
+          {
+            type: 'image' as const,
+            data,
+            mimeType,
+          },
+          {
+            type: 'text' as const,
+            text: filePath
+              ? `Exported ${format} (${size} bytes). Saved to: ${filePath}`
+              : `Exported ${format} (${size} bytes).`,
+          },
+        ],
+      };
+    },
   },
 
   // ── set_viewport ───────────────────────────────

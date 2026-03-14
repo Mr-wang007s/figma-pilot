@@ -1,0 +1,27 @@
+id: TC001
+name: Create basic frame
+tier: 1
+tags: [batch_design, insert, frame]
+prompt: |
+  Create a frame named "TestFrame" on the current page with:
+  - Width: 400, Height: 300
+  - Fill color: white (#FFFFFF)
+  - Auto-layout: vertical, gap 16, padding 24
+max_tool_calls: 5
+timeout: 30000
+assertions:
+  L0:
+    - type: no_error
+  L1:
+    - type: node_exists
+      name: "TestFrame"
+      nodeType: "FRAME"
+  L2:
+    - type: property_match
+      name: "TestFrame"
+      checks:
+        width: 400
+        height: 300
+        layoutMode: "VERTICAL"
+        itemSpacing: 16
+        paddingTop: 24

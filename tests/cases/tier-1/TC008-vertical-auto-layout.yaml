@@ -1,0 +1,32 @@
+id: TC008
+name: Vertical auto-layout frame
+tier: 1
+tags: [batch_design, insert, frame, auto-layout]
+prompt: |
+  Create a frame named "TestVLayout" with:
+  - Width: 300
+  - Vertical auto-layout
+  - Gap: 12
+  - Padding: 16 on all sides
+  - Then add 3 text children inside it:
+    - "Item 1", "Item 2", "Item 3" (font size 14)
+max_tool_calls: 10
+timeout: 45000
+assertions:
+  L0:
+    - type: no_error
+  L1:
+    - type: node_exists
+      name: "TestVLayout"
+      nodeType: "FRAME"
+  L2:
+    - type: layout_mode
+      name: "TestVLayout"
+      mode: "VERTICAL"
+      itemSpacing: 12
+      paddingTop: 16
+      paddingLeft: 16
+    - type: child_count
+      name: "TestVLayout"
+      count: 3
+      operator: gte

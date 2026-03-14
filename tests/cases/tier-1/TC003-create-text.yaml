@@ -1,0 +1,26 @@
+id: TC003
+name: Create text node
+tier: 1
+tags: [batch_design, insert, text]
+prompt: |
+  Create a text node named "TestText" with:
+  - Content: "Hello figma-pilot"
+  - Font size: 24
+  - Fill color: black (#000000)
+max_tool_calls: 5
+timeout: 30000
+assertions:
+  L0:
+    - type: no_error
+  L1:
+    - type: node_exists
+      name: "TestText"
+      nodeType: "TEXT"
+  L2:
+    - type: text_content
+      name: "TestText"
+      content: "Hello figma-pilot"
+    - type: property_match
+      name: "TestText"
+      checks:
+        fontSize: 24

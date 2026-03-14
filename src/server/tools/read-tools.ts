@@ -1,8 +1,23 @@
 import { z } from 'zod';
+import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import type { ToolDefinition } from './define-tool.js';
 import type { ZodRawShape } from 'zod';
+import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { CommandType } from '../../shared/types.js';
 import { EXPORT_TIMEOUT } from '../../shared/constants.js';
+
+/** Save base64 image to a temp file and return its path */
+function saveScreenshotToFile(base64: string, format: string): string {
+  const dir = join(tmpdir(), 'figma-pilot-screenshots');
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+  const ext = format.toLowerCase();
+  const filename = `screenshot-${Date.now()}.${ext}`;
+  const filePath = join(dir, filename);
+  writeFileSync(filePath, Buffer.from(base64, 'base64'));
+  return filePath;
+}
 
 /**
  * Read / query tools: batch_get, get_screenshot, snapshot_layout, get_editor_state
@@ -72,6 +87,34 @@ Usage:
     },
     command: CommandType.GET_SCREENSHOT,
     timeout: EXPORT_TIMEOUT,
+    transformResult: (result): CallToolResult => {
+      const { base64, format, size } = result as { base64: string; format: string; size: number };
+      const mimeType = `image/${format.toLowerCase()}`;
+
+      // Save to temp file so clients that don't render ImageContent can still access it
+      let filePath: string | undefined;
+      try {
+        filePath = saveScreenshotToFile(base64, format);
+      } catch {
+        // Ignore file-save errors; image content is still returned below
+      }
+
+      return {
+        content: [
+          {
+            type: 'image' as const,
+            data: base64,
+            mimeType,
+          },
+          {
+            type: 'text' as const,
+            text: filePath
+              ? `Screenshot captured (${size} bytes, ${format}). Saved to: ${filePath}`
+              : `Screenshot captured (${size} bytes, ${format}).`,
+          },
+        ],
+      };
+    },
   },
 
   // ── snapshot_layout ────────────────────────────
@@ -79,15 +122,23 @@ Usage:
     name: 'snapshot_layout',
     description: `Check the current layout structure of a Figma file.
 
-- Be careful with omitting the maxDepth parameter, as large maxDepth values can result in a lot of data.
-- If you're only interested in overlapping elements, clipped elements, etc. then use the problemsOnly parameter.
+Returns a lightweight layout tree with:
+- Node identity (id, name, type)
+- Absolute bounding box (canvas coordinates) and relative position
+- Auto-layout properties (mode, padding, gap, alignment)
+- Clip/overflow status and constraints
+- Text content (for TEXT nodes) and component references (for INSTANCE nodes)
+- Layout problems (overlapping siblings, clipped overflow)
 
-Example:
-- maxDepth=0 means only the top level nodes layout will be returned. Useful for finding space for a new frame on the canvas.`,
+Key behaviors:
+- maxDepth=0: target node fully expanded, children shown as position/size stubs. Useful for finding space on the canvas.
+- maxDepth=1 (default): target node + children fully expanded, grandchildren as stubs.
+- If parentId is omitted, scans the current page.
+- Use problemsOnly=true to only get overlap/overflow issues.`,
     schema: {
-      parentId: z.string().optional().describe('Only return the layout rectangles in this node\'s subtree. If omitted returns the layout of the whole document.'),
-      maxDepth: z.number().optional().describe('Limit how deep to descend in the node tree. If omitted, the search is limited to the node and its direct children. Prefer specifying a maxDepth to avoid large data.'),
-      problemsOnly: z.boolean().optional().default(false).describe('Only return nodes that have some kind of problem with their layout, e.g. they are clipped by their parents.'),
+      parentId: z.string().optional().describe('Root node ID for the layout snapshot. If omitted, uses the current page.'),
+      maxDepth: z.number().optional().describe('How deep to fully expand children (0 = target only with child stubs, 1 = default). Deeper values return more data.'),
+      problemsOnly: z.boolean().optional().default(false).describe('Only return layout problems (overlaps, overflows) without the full tree.'),
     },
     command: CommandType.SNAPSHOT_LAYOUT,
     transformParams: (params) => {

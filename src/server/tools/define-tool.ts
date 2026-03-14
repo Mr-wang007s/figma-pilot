@@ -1,5 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { z, ZodRawShape } from 'zod';
+import type { ZodRawShape } from 'zod';
+import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { WsTransport } from '../transport.js';
 import { CommandType } from '../../shared/types.js';
 import { FigmaPilotError } from '../../shared/errors.js';
@@ -12,6 +13,24 @@ export interface ToolDefinition<T extends ZodRawShape> {
   timeout?: number;
   /** Optional parameter transformer: maps MCP-facing param names to plugin-facing param names */
   transformParams?: (params: Record<string, unknown>) => Record<string, unknown>;
+  /**
+   * Optional result transformer: converts the raw plugin response into
+   * a custom MCP tool result (e.g. returning image content instead of JSON text).
+   * If not provided, the result is JSON-serialized as text.
+   */
+  transformResult?: (result: unknown) => CallToolResult;
+}
+
+/** Default result transformer: JSON-serialize everything as text */
+function defaultTransformResult(result: unknown): CallToolResult {
+  return {
+    content: [
+      {
+        type: 'text' as const,
+        text: typeof result === 'string' ? result : JSON.stringify(result, null, 2),
+      },
+    ],
+  };
 }
 
 export function registerFigmaTools(
@@ -20,6 +39,8 @@ export function registerFigmaTools(
   tools: ToolDefinition<ZodRawShape>[]
 ): void {
   for (const tool of tools) {
+    const transformResult = tool.transformResult ?? defaultTransformResult;
+
     server.tool(
       tool.name,
       tool.description,
@@ -28,14 +49,7 @@ export function registerFigmaTools(
         try {
           const transformedParams = tool.transformParams ? tool.transformParams(params) : params;
           const result = await transport.sendCommand(tool.command, transformedParams, tool.timeout);
-          return {
-            content: [
-              {
-                type: 'text' as const,
-                text: typeof result === 'string' ? result : JSON.stringify(result, null, 2),
-              },
-            ],
-          };
+          return transformResult(result);
         } catch (error) {
           const errMsg = error instanceof FigmaPilotError
             ? `[${error.code}] ${error.message}`

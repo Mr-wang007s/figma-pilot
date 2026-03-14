@@ -24,6 +24,9 @@ mcp-config.json
 _*.cjs
 _*.js
 
+# Test results
+tests/results/
+
 # CodeBuddy memory
 .codebuddy/memory/
 

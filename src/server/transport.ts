@@ -194,7 +194,14 @@ export class WsTransport {
         }
         parts.push(part);
       }
-      req.resolve(parts.join(''));
+      const assembled = parts.join('');
+      // Try to parse as JSON (e.g. screenshot/export results with { base64, format, size }),
+      // fall back to raw string if not valid JSON.
+      try {
+        req.resolve(JSON.parse(assembled));
+      } catch {
+        req.resolve(assembled);
+      }
     }
   }
 
