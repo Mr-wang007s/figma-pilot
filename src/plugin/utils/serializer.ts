@@ -48,7 +48,7 @@ export function serializeNode(node: SceneNode, options: SerializeOptions = {}): 
   if ('effects' in node) {
     try {
       result.effects = JSON.parse(JSON.stringify((node as BlendMixin).effects));
-    } catch {}
+    } catch (_e) {}
   }
 
   // Layout properties

@@ -156,7 +156,7 @@ function replaceProperties(node: SceneNode, properties: Record<string, Array<{ f
               try {
                 (node as TextNode).fontName = { family: to, style: fn.style };
                 count++;
-              } catch { /* font not loaded */ }
+              } catch (_e) { /* font not loaded */ }
             }
           }
           break;

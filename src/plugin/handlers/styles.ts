@@ -30,7 +30,7 @@ export function registerStylesHandlers(): void {
         const comp: Record<string, unknown> = {
           id: node.id, name: node.name, type: node.type, description: node.description,
         };
-        try { comp.componentPropertyDefinitions = (node as ComponentNode).componentPropertyDefinitions; } catch {}
+        try { comp.componentPropertyDefinitions = (node as ComponentNode).componentPropertyDefinitions; } catch (_e) {}
         if (node.type === 'COMPONENT_SET') {
           comp.variantGroupProperties = (node as ComponentSetNode).variantGroupProperties;
           comp.children = (node as ComponentSetNode).children.map((c) => ({

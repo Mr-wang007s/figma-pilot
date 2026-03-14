@@ -158,11 +158,11 @@ async function createNode(type: string, props: Record<string, unknown>): Promise
       const style = (props.fontStyle as string) || 'Regular';
       try {
         await figma.loadFontAsync({ family, style });
-      } catch {
+      } catch (_e) {
         // Fallback to Inter
         try {
           await figma.loadFontAsync({ family: 'Inter', style: 'Regular' });
-        } catch {
+        } catch (_e2) {
           throw Object.assign(
             new Error(`Failed to load font "${family} ${style}" and fallback "Inter Regular"`),
             { code: 'FIGMA_ERROR' }

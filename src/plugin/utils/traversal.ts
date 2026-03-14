@@ -40,7 +40,7 @@ export function matchPattern(node: SceneNode, pattern: SearchPattern): boolean {
     try {
       const regex = new RegExp(pattern.name);
       if (!regex.test(node.name)) return false;
-    } catch {
+    } catch (_e) {
       if (node.name !== pattern.name) return false;
     }
   }
