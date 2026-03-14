@@ -9,7 +9,7 @@ export function registerCanvasHandlers(): void {
 
     let referenceNodes: SceneNode[] = [];
     if (nodeId) {
-      const node = figma.getNodeById(nodeId) as SceneNode;
+      const node = await figma.getNodeByIdAsync(nodeId) as SceneNode;
       if (!node) throw Object.assign(new Error(`Node not found: ${nodeId}`), { code: 'NOT_FOUND' });
       referenceNodes = [node];
     } else {

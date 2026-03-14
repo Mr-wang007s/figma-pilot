@@ -6,15 +6,16 @@ export interface ParsedOperation {
   op: OperationType;
   target: string;
   args?: Record<string, unknown>;
-  url?: string; // For IMG
+  secondArg?: string;  // For C(source, parent, ...) and M(node, parent, ...)
+  thirdArg?: unknown;  // For M(node, parent, index)
+  url?: string;        // For IMG
 }
 
 const VALID_OPS = new Set<string>(['I', 'U', 'R', 'M', 'D', 'C', 'IMG']);
 
 /**
  * Parse a batch design DSL string into operations.
- * Format: [binding=]OP(target[, {props}])
- * Example: frame1=I(body, {type: "FRAME", width: 400})
+ * Format: [binding=]OP(target[, args...])
  */
 export function parseBatchDSL(dsl: string): ParsedOperation[] {
   const lines = dsl.split('\n')
@@ -41,7 +42,8 @@ function parseLine(text: string, line: number): ParsedOperation {
   let rest = text;
 
   // Check for binding: binding=OP(...)
-  const bindingMatch = rest.match(/^([a-zA-Z_][a-zA-Z0-9_]*)=(.+)$/);
+  // Must be careful not to match M(16:4,...)  as binding="M(16" 
+  const bindingMatch = rest.match(/^([a-zA-Z_][a-zA-Z0-9_]*)=([A-Z]+\(.+)$/s);
   if (bindingMatch) {
     binding = bindingMatch[1];
     rest = bindingMatch[2];
@@ -62,46 +64,160 @@ function parseLine(text: string, line: number): ParsedOperation {
 
   const opType = op as OperationType;
 
-  // Special handling for D(target) - no second arg
+  // Special handling for D(target) - single arg
   if (opType === 'D') {
-    return { line, binding, op: opType, target: argsStr.trim() };
+    return { line, binding, op: opType, target: stripQuotes(argsStr.trim()) };
   }
 
-  // Special handling for C(target) - no second arg
-  if (opType === 'C') {
-    return { line, binding, op: opType, target: argsStr.trim() };
-  }
-
-  // Special handling for IMG(target, url)
+  // Special handling for IMG(target, type, prompt) 
   if (opType === 'IMG') {
-    const commaIdx = argsStr.indexOf(',');
-    if (commaIdx === -1) {
-      throw new Error('IMG requires two arguments: IMG(target, "url")');
+    const parts = splitTopLevelArgs(argsStr);
+    if (parts.length < 3) {
+      throw new Error('IMG requires three arguments: IMG(target, type, prompt)');
     }
-    const target = argsStr.slice(0, commaIdx).trim();
-    const url = argsStr.slice(commaIdx + 1).trim().replace(/^["']|["']$/g, '');
+    const target = resolveBindingExpression(parts[0].trim());
+    const url = stripQuotes(parts.slice(2).join(',').trim()); // prompt might contain commas
     return { line, binding, op: opType, target, url };
   }
 
-  // For I, U, R, M: OP(target, {props})
-  // Find the first comma that separates target from props
+  // Special handling for C(source, parent, {overrides?})
+  if (opType === 'C') {
+    const parts = splitTopLevelArgs(argsStr);
+    const target = resolveBindingExpression(parts[0].trim());
+    let secondArg: string | undefined;
+    let args: Record<string, unknown> | undefined;
+
+    if (parts.length >= 2) {
+      const second = parts[1].trim();
+      if (second.startsWith('{')) {
+        // C(source, {overrides})
+        args = parseJSObject(second);
+      } else {
+        // C(source, parent, ...)
+        secondArg = resolveBindingExpression(second);
+      }
+    }
+    if (parts.length >= 3 && !args) {
+      const third = parts[2].trim();
+      if (third.startsWith('{')) {
+        args = parseJSObject(third);
+      }
+    }
+    return { line, binding, op: opType, target, secondArg, args };
+  }
+
+  // Special handling for M(nodeId, parent?, index?)
+  if (opType === 'M') {
+    const parts = splitTopLevelArgs(argsStr);
+    const target = resolveBindingExpression(parts[0].trim());
+    let secondArg: string | undefined;
+    let thirdArg: unknown;
+    let args: Record<string, unknown> | undefined;
+
+    if (parts.length >= 2) {
+      const second = parts[1].trim();
+      if (second.startsWith('{')) {
+        args = parseJSObject(second);
+      } else {
+        secondArg = resolveBindingExpression(second);
+      }
+    }
+    if (parts.length >= 3) {
+      const third = parts[2].trim();
+      if (third.startsWith('{')) {
+        args = parseJSObject(third);
+      } else {
+        const num = Number(third);
+        thirdArg = isNaN(num) ? third : num;
+      }
+    }
+    return { line, binding, op: opType, target, secondArg, thirdArg, args };
+  }
+
+  // For I, U, R: OP(target, {props})
   const commaIdx = findTopLevelComma(argsStr);
   if (commaIdx === -1) {
     // No props, just target
-    return { line, binding, op: opType, target: argsStr.trim() };
+    return { line, binding, op: opType, target: resolveBindingExpression(argsStr.trim()) };
   }
 
-  const target = argsStr.slice(0, commaIdx).trim();
+  const target = resolveBindingExpression(argsStr.slice(0, commaIdx).trim());
   const propsStr = argsStr.slice(commaIdx + 1).trim();
 
   let args: Record<string, unknown>;
   try {
     args = parseJSObject(propsStr);
-  } catch (_e) {
-    throw new Error(`Failed to parse properties: ${propsStr}`);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    throw new Error(`Failed to parse properties: ${msg}\n  Input: ${propsStr}`);
   }
 
   return { line, binding, op: opType, target, args };
+}
+
+/** Resolve binding expressions like `foo+"/bar"` → concatenated string */
+function resolveBindingExpression(expr: string): string {
+  // Simple case: no + operator
+  if (!expr.includes('+')) {
+    return stripQuotes(expr);
+  }
+
+  // Concatenation: split on + and join
+  // This creates a placeholder that will be resolved later by the executor
+  // For now, just return the expression — the executor handles binding resolution
+  return expr;
+}
+
+/** Strip surrounding quotes from a string */
+function stripQuotes(s: string): string {
+  const trimmed = s.trim();
+  if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || 
+      (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
+    return trimmed.slice(1, -1);
+  }
+  return trimmed;
+}
+
+/** Split arguments at top-level commas (not inside brackets/quotes) */
+function splitTopLevelArgs(str: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let inString = false;
+  let stringChar = '';
+  let current = '';
+
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+
+    if (inString) {
+      current += ch;
+      if (ch === stringChar && str[i - 1] !== '\\') inString = false;
+      continue;
+    }
+
+    if (ch === '"' || ch === "'") {
+      inString = true;
+      stringChar = ch;
+      current += ch;
+      continue;
+    }
+
+    if (ch === '{' || ch === '[' || ch === '(') {
+      depth++;
+      current += ch;
+    } else if (ch === '}' || ch === ']' || ch === ')') {
+      depth--;
+      current += ch;
+    } else if (ch === ',' && depth === 0) {
+      parts.push(current);
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+
+  if (current.trim()) parts.push(current);
+  return parts;
 }
 
 /** Find the first comma not inside braces/brackets/quotes */
@@ -132,10 +248,10 @@ function findTopLevelComma(str: string): number {
 
 /**
  * Parse a JS-like object literal string into a plain object.
- * Supports: unquoted keys, unquoted string values (e.g. SOLID, #FF0000),
- * numbers, booleans, null, nested objects and arrays.
+ * Supports: unquoted keys, unquoted string values (e.g. SOLID, FRAME),
+ * hex color strings (#FF0000), numbers, booleans, null, nested objects and arrays.
  */
-function parseJSObject(str: string): Record<string, unknown> {
+export function parseJSObject(str: string): Record<string, unknown> {
   let pos = 0;
 
   function skipWhitespace() {
@@ -149,7 +265,7 @@ function parseJSObject(str: string): Record<string, unknown> {
   function consume(expected?: string): string {
     const ch = str[pos];
     if (expected && ch !== expected) {
-      throw new Error(`Expected '${expected}' at position ${pos}, got '${ch || 'EOF'}'`);
+      throw new Error(`Expected '${expected}' at position ${pos}, got '${ch || 'EOF'}' in: ...${str.slice(Math.max(0, pos - 20), pos + 20)}...`);
     }
     pos++;
     return ch;
@@ -195,16 +311,32 @@ function parseJSObject(str: string): Record<string, unknown> {
 
   function parseAtom(): unknown {
     skipWhitespace();
-    // Collect characters until we hit a delimiter
     let atom = '';
+    
+    // Handle negative numbers
+    if (str[pos] === '-') {
+      atom += '-';
+      pos++;
+    }
+
     while (pos < str.length) {
       const ch = str[pos];
+      // Stop at delimiters that end an atom value
       if (ch === ',' || ch === '}' || ch === ']' || ch === ')') break;
-      // Stop at ':' only if inside an object key context — but here we're parsing values,
-      // so allow ':' only within something like #FF:AA? No — just break at known delimiters.
+      // Stop at whitespace only if we have content already
+      if (/\s/.test(ch) && atom.length > 0) {
+        // Peek ahead — if next non-whitespace is a delimiter, stop
+        let ahead = pos + 1;
+        while (ahead < str.length && /\s/.test(str[ahead])) ahead++;
+        if (ahead >= str.length || ',}])'.includes(str[ahead])) break;
+        // Otherwise it might be part of a multi-word value, but that's unusual
+        break;
+      }
+      if (/\s/.test(ch)) { pos++; continue; }
       atom += ch;
       pos++;
     }
+
     atom = atom.trim();
 
     if (atom === '') throw new Error(`Unexpected end of input at position ${pos}`);
@@ -212,11 +344,11 @@ function parseJSObject(str: string): Record<string, unknown> {
     if (atom === 'false') return false;
     if (atom === 'null') return null;
 
-    // Try number
+    // Try number (integers and floats)
     const num = Number(atom);
     if (!isNaN(num) && atom !== '') return num;
 
-    // Otherwise treat as unquoted string (e.g. SOLID, #FFFFFF, FRAME)
+    // Otherwise treat as unquoted string (e.g. SOLID, HORIZONTAL, #FFFFFF, FRAME)
     return atom;
   }
 
@@ -283,31 +415,56 @@ function parseJSObject(str: string): Record<string, unknown> {
   const result = parseObject();
   skipWhitespace();
   if (pos < str.length) {
-    throw new Error(`Unexpected character '${str[pos]}' at position ${pos} after object end`);
+    // Allow trailing content for error tolerance
+    console.warn(`[DSL Parser] Unexpected content after object end at position ${pos}: "${str.slice(pos, pos + 30)}"`);
   }
   return result;
 }
 
-/** Validate binding references in a batch of operations */
+/** Validate binding references in a batch of operations.
+ * This is a SOFT validation — it catches obvious typos in binding names
+ * but allows through node IDs, quoted strings, and path expressions.
+ */
 export function validateBindings(operations: ParsedOperation[]): void {
-  const bindings = new Set<string>(['body']); // 'body' is always available
+  const knownBindings = new Set<string>(['body', 'document']);
 
   for (const op of operations) {
-    // Check if target references a valid binding
-    if (!op.target.includes(':') && !bindings.has(op.target)) {
-      // Could be a nodeId (contains ':') or a binding name
-      // If it doesn't look like a nodeId, it must be a binding
-      if (!/^\d+:\d+$/.test(op.target)) {
-        throw Object.assign(
-          new Error(`Line ${op.line}: Unknown reference "${op.target}". Available bindings: ${[...bindings].join(', ')}`),
-          { code: 'PARSE_ERROR' }
-        );
+    const targets = [op.target];
+    if (op.secondArg) targets.push(op.secondArg);
+
+    for (const rawTarget of targets) {
+      // Handle binding expressions with + operator
+      const parts = rawTarget.includes('+') ? rawTarget.split('+').map(s => s.trim()) : [rawTarget];
+
+      for (const part of parts) {
+        const cleaned = part.replace(/^["']|["']$/g, '');
+        // Skip empty, string literals, known bindings
+        if (cleaned === '') continue;
+        if ((part.startsWith('"') && part.endsWith('"')) || (part.startsWith("'") && part.endsWith("'"))) continue;
+        if (knownBindings.has(cleaned)) continue;
+        // NodeId patterns: "16:4", "16:4/childName", paths with slashes
+        if (/\d+:\d+/.test(cleaned)) continue;
+        // Path starting with "/" — it's a path relative to a binding (handled by + concat)
+        if (cleaned.startsWith('/')) continue;
+        // Short identifiers (< 3 chars) could be binding typos — but also could be single-char IDs
+        // Just let them through to get runtime errors with better context
+        if (cleaned.length <= 2) continue;
+
+        // This looks like a binding reference — check if it's defined
+        // Only flag it if it looks like a valid identifier (not a complex expression)
+        if (/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(cleaned)) {
+          throw Object.assign(
+            new Error(`Line ${op.line}: Unknown reference "${cleaned}". Available bindings: ${[...knownBindings].join(', ')}`),
+            { code: 'PARSE_ERROR' }
+          );
+        }
+        // Otherwise it might be a node ID or other reference — let executor handle it
       }
     }
 
     // Register the binding if present
     if (op.binding) {
-      bindings.add(op.binding);
+      knownBindings.add(op.binding);
     }
   }
 }

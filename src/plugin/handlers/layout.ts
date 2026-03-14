@@ -4,7 +4,7 @@ import { serializeNode } from '../utils/serializer.js';
 export function registerLayoutHandlers(): void {
   registerHandler('SNAPSHOT_LAYOUT', async (params) => {
     const { nodeId, problemsOnly = false } = params as { nodeId: string; problemsOnly?: boolean };
-    const node = figma.getNodeById(nodeId) as SceneNode;
+    const node = await figma.getNodeByIdAsync(nodeId) as SceneNode;
     if (!node) throw Object.assign(new Error(`Node not found: ${nodeId}`), { code: 'NOT_FOUND' });
 
     const layout = analyzeLayout(node);

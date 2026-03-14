@@ -13,7 +13,7 @@ export function registerPropertiesHandlers(): void {
     for (const prop of properties) results[prop] = new Set();
 
     for (const parentId of parentIds) {
-      const node = figma.getNodeById(parentId);
+      const node = await figma.getNodeByIdAsync(parentId);
       if (!node) continue;
       traverseTree(node as SceneNode, (child) => {
         collectProperties(child, properties, results);
@@ -37,7 +37,7 @@ export function registerPropertiesHandlers(): void {
     let totalReplaced = 0;
 
     for (const parentId of parentIds) {
-      const node = figma.getNodeById(parentId);
+      const node = await figma.getNodeByIdAsync(parentId);
       if (!node) continue;
       traverseTree(node as SceneNode, (child) => {
         totalReplaced += replaceProperties(child, properties);
