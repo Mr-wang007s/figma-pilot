@@ -17,7 +17,8 @@ export async function handleCommand(command: string, params: Record<string, unkn
 }
 
 // Import and register all handlers
-import { registerEditorHandlers } from './editor.js';
+import { registerEditorStateHandlers } from './editor-state.js';
+import { registerViewportHandlers } from './viewport.js';
 import { registerBatchGetHandlers } from './batch-get.js';
 import { registerBatchDesignHandlers } from './batch-design.js';
 import { registerScreenshotHandlers } from './screenshot.js';
@@ -28,7 +29,8 @@ import { registerCanvasHandlers } from './canvas.js';
 import { registerPropertiesHandlers } from './properties.js';
 import { registerExportHandlers } from './export.js';
 
-registerEditorHandlers();
+registerEditorStateHandlers();
+registerViewportHandlers();
 registerBatchGetHandlers();
 registerBatchDesignHandlers();
 registerScreenshotHandlers();

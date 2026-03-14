@@ -99,7 +99,7 @@ export class WsTransport {
 
     const msg = createCommand(this.channelId, command, params);
     const effectiveTimeout = timeout ?? (
-      command === CommandType.EXPORT_NODE ? EXPORT_TIMEOUT : DEFAULT_TIMEOUT
+      command === CommandType.EXPORT_NODES ? EXPORT_TIMEOUT : DEFAULT_TIMEOUT
     );
 
     return new Promise<unknown>((resolve, reject) => {

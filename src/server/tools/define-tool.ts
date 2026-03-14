@@ -10,6 +10,8 @@ export interface ToolDefinition<T extends ZodRawShape> {
   schema: T;
   command: CommandType;
   timeout?: number;
+  /** Optional parameter transformer: maps MCP-facing param names to plugin-facing param names */
+  transformParams?: (params: Record<string, unknown>) => Record<string, unknown>;
 }
 
 export function registerFigmaTools(
@@ -24,7 +26,8 @@ export function registerFigmaTools(
       tool.schema,
       async (params: Record<string, unknown>) => {
         try {
-          const result = await transport.sendCommand(tool.command, params, tool.timeout);
+          const transformedParams = tool.transformParams ? tool.transformParams(params) : params;
+          const result = await transport.sendCommand(tool.command, transformedParams, tool.timeout);
           return {
             content: [
               {

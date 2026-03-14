@@ -1,7 +1,7 @@
 import { registerHandler } from './index.js';
 
 export function registerCanvasHandlers(): void {
-  registerHandler('FIND_EMPTY_SPACE', async (params) => {
+  registerHandler('FIND_EMPTY_SPACE_ON_CANVAS', async (params) => {
     const { direction, width, height, padding = 100, nodeId } = params as {
       direction: 'top' | 'right' | 'bottom' | 'left';
       width: number; height: number; padding?: number; nodeId?: string;

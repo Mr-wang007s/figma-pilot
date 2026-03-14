@@ -3,7 +3,7 @@ import { traverseTree } from '../utils/traversal.js';
 import { rgbToHex, hexToRgb, colorsEqual } from '../utils/color.js';
 
 export function registerPropertiesHandlers(): void {
-  registerHandler('SEARCH_UNIQUE_PROPERTIES', async (params) => {
+  registerHandler('SEARCH_ALL_UNIQUE_PROPERTIES', async (params) => {
     const { parentIds, properties } = params as {
       parentIds: string[];
       properties: string[];
@@ -28,7 +28,7 @@ export function registerPropertiesHandlers(): void {
     return output;
   });
 
-  registerHandler('REPLACE_MATCHING_PROPERTIES', async (params) => {
+  registerHandler('REPLACE_ALL_MATCHING_PROPERTIES', async (params) => {
     const { parentIds, properties } = params as {
       parentIds: string[];
       properties: Record<string, Array<{ from: string; to: string }>>;
