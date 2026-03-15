@@ -1,8 +1,0 @@
-node_modules
-dist
-.turbo
-*.log
-*.md
-.env
-.env.*
-!.env.example

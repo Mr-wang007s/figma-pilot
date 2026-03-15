@@ -4,7 +4,8 @@
   "description": "AI-driven Figma design via MCP protocol",
   "private": true,
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "scripts": {
     "build": "turbo build",
@@ -13,9 +14,10 @@
     "clean": "turbo clean",
     "build:shared": "turbo build --filter=@figma-pilot/shared",
     "build:relay": "turbo build --filter=@figma-pilot/relay",
-    "build:local": "turbo build --filter=@figma-pilot/local",
+    "build:mcp-server": "turbo build --filter=@figma-pilot/mcp-server",
     "build:plugin": "turbo build --filter=@figma-pilot/plugin",
-    "build:cloud": "turbo build --filter=@figma-pilot/cloud"
+    "build:local": "turbo build --filter=@figma-pilot/local-app",
+    "build:cloud": "turbo build --filter=@figma-pilot/cloud-app"
   },
   "devDependencies": {
     "turbo": "^2.4.0",

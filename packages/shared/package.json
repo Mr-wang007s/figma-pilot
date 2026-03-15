@@ -1,7 +1,7 @@
 {
   "name": "@figma-pilot/shared",
   "version": "0.1.0",
-  "description": "Shared protocol, types, tools, and constants for figma-pilot",
+  "description": "Shared protocol, types, and constants for figma-pilot",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -16,9 +16,7 @@
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist"
   },
-  "dependencies": {
-    "zod": "^3.23.0"
-  },
+  "dependencies": {},
   "devDependencies": {
     "tsup": "^8.3.0",
     "typescript": "^5.6.0"

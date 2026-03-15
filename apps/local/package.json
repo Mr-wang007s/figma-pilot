@@ -1,0 +1,31 @@
+{
+  "name": "@figma-pilot/local-app",
+  "version": "0.1.0",
+  "description": "Local one-click figma-pilot: embedded Relay + MCP server + stdio transport",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "figma-pilot": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@figma-pilot/shared": "*",
+    "@figma-pilot/relay": "*",
+    "@figma-pilot/mcp-server": "*",
+    "@modelcontextprotocol/sdk": "^1.27.1",
+    "ws": "^8.18.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/ws": "^8.5.0",
+    "tsup": "^8.3.0",
+    "typescript": "^5.6.0"
+  },
+  "license": "MIT"
+}

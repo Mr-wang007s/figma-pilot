@@ -10,5 +10,4 @@ export default defineConfig({
   clean: true,
   splitting: false,
   outDir: 'dist',
-  external: ['zod'],
 });

@@ -1,0 +1,55 @@
+# Builder stage
+FROM node:20-slim AS builder
+
+WORKDIR /app
+
+# Copy workspace config
+COPY package.json package-lock.json ./
+COPY turbo.json ./
+
+# Copy only packages/apps needed for cloud build
+COPY packages/shared/package.json packages/shared/
+COPY packages/mcp-server/package.json packages/mcp-server/
+COPY apps/cloud/package.json apps/cloud/
+
+# Install dependencies
+RUN npm ci --legacy-peer-deps
+
+# Copy source code
+COPY packages/shared/ packages/shared/
+COPY packages/mcp-server/ packages/mcp-server/
+COPY apps/cloud/ apps/cloud/
+
+# Build: shared → mcp-server → cloud
+RUN npx turbo build --filter=@figma-pilot/cloud-app
+
+# Runner stage
+FROM node:20-slim AS runner
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV PORT=3000
+
+# Copy built artifacts
+COPY --from=builder /app/package.json /app/package-lock.json ./
+COPY --from=builder /app/turbo.json ./
+COPY --from=builder /app/packages/shared/package.json packages/shared/
+COPY --from=builder /app/packages/shared/dist/ packages/shared/dist/
+COPY --from=builder /app/packages/mcp-server/package.json packages/mcp-server/
+COPY --from=builder /app/packages/mcp-server/dist/ packages/mcp-server/dist/
+COPY --from=builder /app/apps/cloud/package.json apps/cloud/
+COPY --from=builder /app/apps/cloud/dist/ apps/cloud/dist/
+
+# Install production dependencies only
+RUN npm ci --legacy-peer-deps --omit=dev --workspace=apps/cloud --workspace=packages/mcp-server --workspace=packages/shared
+
+# Expose port
+EXPOSE 3000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD node -e "const http=require('http');const r=http.get('http://localhost:3000/health',s=>{process.exit(s.statusCode===200?0:1)});r.on('error',()=>process.exit(1))"
+
+# Start
+CMD ["node", "apps/cloud/dist/main.js"]
