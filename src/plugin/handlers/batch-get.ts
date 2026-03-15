@@ -32,7 +32,7 @@ export function registerBatchGetHandlers(): void {
     // Determine search root
     let searchRoot: PageNode | SceneNode = figma.currentPage;
     if (parentId) {
-      const node = figma.getNodeById(parentId);
+      const node = await figma.getNodeByIdAsync(parentId);
       if (!node) throw Object.assign(new Error(`Parent node not found: ${parentId}`), { code: 'NOT_FOUND' });
       searchRoot = node as SceneNode;
     }
@@ -50,7 +50,7 @@ export function registerBatchGetHandlers(): void {
     // Direct node ID reads
     if (nodeIds && nodeIds.length > 0) {
       for (const nodeId of nodeIds) {
-        const node = figma.getNodeById(nodeId);
+        const node = await figma.getNodeByIdAsync(nodeId);
         if (!node || node.type === 'DOCUMENT') {
           results.read.push({ id: nodeId, error: 'NOT_FOUND' });
         } else {

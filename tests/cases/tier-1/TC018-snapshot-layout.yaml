@@ -1,0 +1,12 @@
+id: TC018
+name: Snapshot layout
+tier: 1
+tags: [snapshot_layout]
+prompt: |
+  Use the snapshot_layout tool to get the current page layout.
+  Report the number of top-level nodes and their positions.
+max_tool_calls: 2
+timeout: 15000
+assertions:
+  L0:
+    - type: no_error

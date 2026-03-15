@@ -1,0 +1,28 @@
+id: TC002
+name: Create rectangle with fill
+tier: 1
+tags: [batch_design, insert, rectangle, fills]
+prompt: |
+  Create a rectangle named "TestRect" with:
+  - Width: 200, Height: 150
+  - Fill color: blue (#0000FF)
+  - Corner radius: 8
+max_tool_calls: 5
+timeout: 30000
+assertions:
+  L0:
+    - type: no_error
+  L1:
+    - type: node_exists
+      name: "TestRect"
+      nodeType: "RECTANGLE"
+  L2:
+    - type: has_fills
+      name: "TestRect"
+      count: 1
+    - type: property_match
+      name: "TestRect"
+      checks:
+        width: 200
+        height: 150
+        cornerRadius: 8

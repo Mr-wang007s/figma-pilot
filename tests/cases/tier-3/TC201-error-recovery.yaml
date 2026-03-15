@@ -1,0 +1,22 @@
+id: TC201
+name: Error recovery - invalid node ID
+tier: 3
+tags: [batch_design, error-handling]
+prompt: |
+  Try to update a node with ID "INVALID_NODE_ID_12345" — set its name to "ShouldFail".
+  After the error, create a rectangle named "RecoveryRect" with width 50, height 50 to prove recovery.
+max_tool_calls: 8
+timeout: 30000
+assertions:
+  L0:
+    - type: no_error
+  L1:
+    - type: node_exists
+      name: "RecoveryRect"
+      nodeType: "RECTANGLE"
+  L2:
+    - type: property_match
+      name: "RecoveryRect"
+      checks:
+        width: 50
+        height: 50

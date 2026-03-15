@@ -1,0 +1,12 @@
+id: TC014
+name: Read document structure
+tier: 1
+tags: [batch_get, read]
+prompt: |
+  Use the batch_get tool to read the top-level children of the current page.
+  Report back the names and types of all nodes you find.
+max_tool_calls: 3
+timeout: 20000
+assertions:
+  L0:
+    - type: no_error

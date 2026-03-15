@@ -1,0 +1,26 @@
+id: TC004
+name: Create ellipse
+tier: 1
+tags: [batch_design, insert, ellipse]
+prompt: |
+  Create an ellipse named "TestEllipse" with:
+  - Width: 100, Height: 100 (circle)
+  - Fill color: red (#FF0000)
+max_tool_calls: 5
+timeout: 30000
+assertions:
+  L0:
+    - type: no_error
+  L1:
+    - type: node_exists
+      name: "TestEllipse"
+      nodeType: "ELLIPSE"
+  L2:
+    - type: property_match
+      name: "TestEllipse"
+      checks:
+        width: 100
+        height: 100
+    - type: has_fills
+      name: "TestEllipse"
+      count: 1

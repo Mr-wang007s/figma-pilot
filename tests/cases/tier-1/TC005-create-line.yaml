@@ -1,0 +1,22 @@
+id: TC005
+name: Create line
+tier: 1
+tags: [batch_design, insert, line]
+prompt: |
+  Create a line named "TestLine" with:
+  - Width: 300 (horizontal line)
+  - Stroke color: black (#000000), stroke weight: 2
+max_tool_calls: 5
+timeout: 30000
+assertions:
+  L0:
+    - type: no_error
+  L1:
+    - type: node_exists
+      name: "TestLine"
+      nodeType: "LINE"
+  L2:
+    - type: property_match
+      name: "TestLine"
+      checks:
+        strokeWeight: 2

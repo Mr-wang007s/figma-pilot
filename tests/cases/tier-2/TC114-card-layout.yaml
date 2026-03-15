@@ -1,0 +1,46 @@
+id: TC114
+name: Multi-step card layout
+tier: 2
+tags: [batch_design, insert, update, frame, text, auto-layout]
+prompt: |
+  Create a card component layout named "TestCard" with:
+  - Frame: 320 wide, vertical auto-layout, gap 12, padding 20
+  - Fill: white (#FFFFFF)
+  - Corner radius: 12
+  - Inside the frame, add:
+    1. A text node "Card Title" with font size 18, bold
+    2. A text node "Card description text goes here" with font size 14
+    3. A rectangle "CardButton" 280 wide, 40 tall, fill blue (#3B82F6), corner radius 8
+max_tool_calls: 15
+timeout: 60000
+assertions:
+  L0:
+    - type: no_error
+  L1:
+    - type: node_exists
+      name: "TestCard"
+      nodeType: "FRAME"
+    - type: node_exists
+      name: "Card Title"
+      nodeType: "TEXT"
+    - type: node_exists
+      name: "CardButton"
+      nodeType: "RECTANGLE"
+  L2:
+    - type: layout_mode
+      name: "TestCard"
+      mode: "VERTICAL"
+      itemSpacing: 12
+      paddingTop: 20
+    - type: property_match
+      name: "TestCard"
+      checks:
+        width: 320
+        cornerRadius: 12
+    - type: child_count
+      name: "TestCard"
+      count: 3
+      operator: gte
+    - type: text_content
+      name: "Card Title"
+      content: "Card Title"

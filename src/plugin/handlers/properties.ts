@@ -3,7 +3,7 @@ import { traverseTree } from '../utils/traversal.js';
 import { rgbToHex, hexToRgb, colorsEqual } from '../utils/color.js';
 
 export function registerPropertiesHandlers(): void {
-  registerHandler('SEARCH_UNIQUE_PROPERTIES', async (params) => {
+  registerHandler('SEARCH_ALL_UNIQUE_PROPERTIES', async (params) => {
     const { parentIds, properties } = params as {
       parentIds: string[];
       properties: string[];
@@ -13,7 +13,7 @@ export function registerPropertiesHandlers(): void {
     for (const prop of properties) results[prop] = new Set();
 
     for (const parentId of parentIds) {
-      const node = figma.getNodeById(parentId);
+      const node = await figma.getNodeByIdAsync(parentId);
       if (!node) continue;
       traverseTree(node as SceneNode, (child) => {
         collectProperties(child, properties, results);
@@ -28,7 +28,7 @@ export function registerPropertiesHandlers(): void {
     return output;
   });
 
-  registerHandler('REPLACE_MATCHING_PROPERTIES', async (params) => {
+  registerHandler('REPLACE_ALL_MATCHING_PROPERTIES', async (params) => {
     const { parentIds, properties } = params as {
       parentIds: string[];
       properties: Record<string, Array<{ from: string; to: string }>>;
@@ -37,7 +37,7 @@ export function registerPropertiesHandlers(): void {
     let totalReplaced = 0;
 
     for (const parentId of parentIds) {
-      const node = figma.getNodeById(parentId);
+      const node = await figma.getNodeByIdAsync(parentId);
       if (!node) continue;
       traverseTree(node as SceneNode, (child) => {
         totalReplaced += replaceProperties(child, properties);

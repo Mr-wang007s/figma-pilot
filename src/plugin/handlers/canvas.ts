@@ -1,7 +1,7 @@
 import { registerHandler } from './index.js';
 
 export function registerCanvasHandlers(): void {
-  registerHandler('FIND_EMPTY_SPACE', async (params) => {
+  registerHandler('FIND_EMPTY_SPACE_ON_CANVAS', async (params) => {
     const { direction, width, height, padding = 100, nodeId } = params as {
       direction: 'top' | 'right' | 'bottom' | 'left';
       width: number; height: number; padding?: number; nodeId?: string;
@@ -9,7 +9,7 @@ export function registerCanvasHandlers(): void {
 
     let referenceNodes: SceneNode[] = [];
     if (nodeId) {
-      const node = figma.getNodeById(nodeId) as SceneNode;
+      const node = await figma.getNodeByIdAsync(nodeId) as SceneNode;
       if (!node) throw Object.assign(new Error(`Node not found: ${nodeId}`), { code: 'NOT_FOUND' });
       referenceNodes = [node];
     } else {

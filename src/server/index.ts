@@ -3,6 +3,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { WsTransport } from './transport.js';
 import { registerFigmaTools } from './tools/define-tool.js';
 import { allTools } from './tools/index.js';
+import { SERVER_INSTRUCTIONS } from './instructions.js';
 import { DEFAULT_RELAY_PORT, DEFAULT_CHANNEL_ID, VERSION } from '../shared/constants.js';
 
 async function main() {
@@ -13,10 +14,10 @@ async function main() {
   console.error(`[Server] Connecting to relay at ws://localhost:${relayPort}`);
 
   // Create MCP server
-  const mcpServer = new McpServer({
-    name: 'figma-pilot',
-    version: VERSION,
-  });
+  const mcpServer = new McpServer(
+    { name: 'figma-pilot', version: VERSION },
+    { instructions: SERVER_INSTRUCTIONS },
+  );
 
   // Create WebSocket transport to relay
   const wsTransport = new WsTransport(relayPort, channelId);

@@ -3,14 +3,14 @@ import { registerHandler } from './index.js';
 const MAX_EXPORT_SIZE = 10 * 1024 * 1024; // 10MB
 
 export function registerExportHandlers(): void {
-  registerHandler('EXPORT_NODE', async (params) => {
+  registerHandler('EXPORT_NODES', async (params) => {
     const { nodeId, format, scale = 1 } = params as {
       nodeId: string;
       format: 'PNG' | 'SVG' | 'PDF';
       scale?: number;
     };
 
-    const node = figma.getNodeById(nodeId) as SceneNode;
+    const node = await figma.getNodeByIdAsync(nodeId) as SceneNode;
     if (!node) throw Object.assign(new Error(`Node not found: ${nodeId}`), { code: 'NOT_FOUND' });
 
     const clampedScale = Math.min(Math.max(scale, 1), 4);
