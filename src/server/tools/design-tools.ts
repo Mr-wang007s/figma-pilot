@@ -143,6 +143,22 @@ Definition: insertedNodeId=I(parent: string, nodeData: Schema.Child)
 - Use the Replace (R) operation to override children inside a component instance, e.g. 'R("myInstance/childId",{type:"text",...})'
 - Returns the inserted node ID as string
 
+### SVG Node Type
+
+You can insert SVG content directly using \`type:"svg"\`. This uses Figma's \`createNodeFromSvg()\` API to parse an SVG string and create a FrameNode containing the SVG paths.
+
+Definition: svgNode=I(parent, {type:"svg", svg:"<svg>...</svg>", ...otherProps})
+
+- **"svg"**: Required. A valid SVG string (e.g. \`<svg xmlns="http://www.w3.org/2000/svg" ...>...</svg>\`).
+- The result is a FrameNode containing the parsed SVG vector paths.
+- You can apply standard frame properties (width, height, x, y, name, etc.) alongside the svg property.
+- This is ideal for inserting icons, logos, illustrations, and other vector graphics.
+
+Examples:
+\`\`\` javascript
+icon=I("parentId",{type:"svg",svg:'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/></svg>',name:"Icon"})
+\`\`\`
+
 ### Copy (C)
 
 Definition: copiedNodeId=C(path: string, parent: string, copyNodeData: Schema.Child & { positionPadding?: number; positionDirection?: string })

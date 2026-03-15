@@ -6,10 +6,12 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "bin": {
-    "vibe-design": "dist/index.js"
+    "vibe-design": "dist/index.js",
+    "vibe-design-relay": "dist/relay.js"
   },
   "scripts": {
     "build": "tsup",
+    "relay": "node dist/relay.js",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist"
   },

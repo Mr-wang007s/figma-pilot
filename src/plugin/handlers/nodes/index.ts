@@ -6,12 +6,12 @@
 export { applyBaseProps, applyLayoutSizing, normalizePaints } from './base.js';
 export { createTextNode, applyTextProps } from './text.js';
 export { createFrameNode, createComponentNode } from './frame.js';
-export { createRectangleNode, createEllipseNode, createPolygonNode, createStarNode, createLineNode, createVectorNode } from './shapes.js';
+export { createRectangleNode, createEllipseNode, createPolygonNode, createStarNode, createLineNode, createVectorNode, createSvgNode } from './shapes.js';
 
 import { applyBaseProps, applyLayoutSizing } from './base.js';
 import { createTextNode, applyTextProps } from './text.js';
 import { createFrameNode, createComponentNode } from './frame.js';
-import { createRectangleNode, createEllipseNode, createPolygonNode, createStarNode, createLineNode, createVectorNode } from './shapes.js';
+import { createRectangleNode, createEllipseNode, createPolygonNode, createStarNode, createLineNode, createVectorNode, createSvgNode } from './shapes.js';
 
 /**
  * Create a new Figma node of the given type with properties applied.
@@ -39,6 +39,8 @@ export async function createNode(type: string, props: Record<string, unknown>): 
       return createLineNode(props);
     case 'VECTOR':
       return createVectorNode(props);
+    case 'SVG':
+      return createSvgNode(props);
     case 'COMPONENT':
       return createComponentNode(props);
     default:
