@@ -1,7 +1,7 @@
 {
-  "name": "@figma-pilot/cloud-app",
+  "name": "@vibe-design/cloud-app",
   "version": "0.1.0",
-  "description": "Cloud NestJS figma-pilot: HTTP SSE MCP + WebSocket relay",
+  "description": "Cloud NestJS vibe-design: HTTP SSE MCP + WebSocket relay",
   "type": "module",
   "private": true,
   "scripts": {
@@ -12,8 +12,8 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@figma-pilot/shared": "*",
-    "@figma-pilot/mcp-server": "*",
+    "@vibe-design/shared": "*",
+    "@vibe-design/mcp-server": "*",
     "@modelcontextprotocol/sdk": "^1.27.1",
     "@nestjs/common": "^11.0.0",
     "@nestjs/core": "^11.0.0",

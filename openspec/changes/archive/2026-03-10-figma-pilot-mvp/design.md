@@ -1,8 +1,8 @@
-# figma-pilot MVP Design
+# vibe-design MVP Design
 
 ## Context
 
-figma-pilot is a greenfield project to build an open-source MCP (Model Context Protocol) server that enables AI coding assistants (Claude Code, Cursor, etc.) to programmatically read and manipulate Figma designs. The architecture follows a three-layer pattern: **MCP Server <-> WebSocket Relay <-> Figma Plugin**, necessitated by Figma's plugin sandbox model where `code.ts` has no network access and `ui.html` can make WebSocket connections.
+vibe-design is a greenfield project to build an open-source MCP (Model Context Protocol) server that enables AI coding assistants (Claude Code, Cursor, etc.) to programmatically read and manipulate Figma designs. The architecture follows a three-layer pattern: **MCP Server <-> WebSocket Relay <-> Figma Plugin**, necessitated by Figma's plugin sandbox model where `code.ts` has no network access and `ui.html` can make WebSocket connections.
 
 The project is inspired by pencil.dev's tool surface design philosophy: few high-powered tools over many fine-grained ones. The MCP server exposes 14 tools covering design CRUD, querying, analysis, variables, styles, export, and viewport control.
 
@@ -107,9 +107,9 @@ The project is inspired by pencil.dev's tool surface design philosophy: few high
 
 Not applicable -- greenfield project. Deployment steps:
 
-1. `npm install -g figma-pilot` (or `npx figma-pilot`)
+1. `npm install -g vibe-design` (or `npx vibe-design`)
 2. Import plugin into Figma via manifest.json (dev mode)
-3. Run `figma-pilot start` (launches relay + MCP server)
+3. Run `vibe-design start` (launches relay + MCP server)
 4. Configure AI client to use MCP server via stdio
 
 ## Open Questions

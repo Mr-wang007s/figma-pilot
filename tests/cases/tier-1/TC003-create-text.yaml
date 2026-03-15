@@ -4,7 +4,7 @@ tier: 1
 tags: [batch_design, insert, text]
 prompt: |
   Create a text node named "TestText" with:
-  - Content: "Hello figma-pilot"
+  - Content: "Hello vibe-design"
   - Font size: 24
   - Fill color: black (#000000)
 max_tool_calls: 5
@@ -19,7 +19,7 @@ assertions:
   L2:
     - type: text_content
       name: "TestText"
-      content: "Hello figma-pilot"
+      content: "Hello vibe-design"
     - type: property_match
       name: "TestText"
       checks:

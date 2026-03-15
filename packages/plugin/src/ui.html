@@ -232,7 +232,7 @@
 
   <script>
     /* ── Config ── */
-    const CLOUD_BASE_URL = 'https://figma-pilot.up.railway.app'; // Update with actual deployment URL
+    const CLOUD_BASE_URL = 'https://vibe-design.up.railway.app'; // Update with actual deployment URL
     const LOCAL_RELAY_URL = 'ws://localhost:3055';
     const DEFAULT_CHANNEL_ID = 'default';
 
@@ -356,7 +356,7 @@
 
       // Check if we have a saved token
       var savedToken = null;
-      try { savedToken = localStorage.getItem('figma-pilot-token'); } catch (_e) {}
+      try { savedToken = localStorage.getItem('vibe-design-token'); } catch (_e) {}
 
       if (savedToken) {
         // Validate existing token
@@ -383,7 +383,7 @@
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
         var data = await resp.json();
         currentToken = data.token;
-        try { localStorage.setItem('figma-pilot-token', currentToken); } catch (_e) {}
+        try { localStorage.setItem('vibe-design-token', currentToken); } catch (_e) {}
         tokenEl.textContent = currentToken;
         tokenEl.className = 'token-value';
         updateMcpConfig();
@@ -404,7 +404,7 @@
           await fetch(baseUrl + '/api/token/' + currentToken, { method: 'DELETE' });
         } catch (_e) {}
       }
-      try { localStorage.removeItem('figma-pilot-token'); } catch (_e) {}
+      try { localStorage.removeItem('vibe-design-token'); } catch (_e) {}
       currentToken = null;
       if (ws) disconnect();
       await fetchToken();
@@ -439,7 +439,7 @@
       if (currentTab === 'claude') {
         code = JSON.stringify({
           mcpServers: {
-            'figma-pilot': {
+            'vibe-design': {
               url: mcpUrl,
             },
           },

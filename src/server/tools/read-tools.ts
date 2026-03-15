@@ -10,7 +10,7 @@ import { EXPORT_TIMEOUT } from '../../shared/constants.js';
 
 /** Save base64 image to a temp file and return its path */
 function saveScreenshotToFile(base64: string, format: string): string {
-  const dir = join(tmpdir(), 'figma-pilot-screenshots');
+  const dir = join(tmpdir(), 'vibe-design-screenshots');
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
   const ext = format.toLowerCase();
   const filename = `screenshot-${Date.now()}.${ext}`;

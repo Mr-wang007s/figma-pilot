@@ -1,11 +1,11 @@
 import { startRelay } from './index.js';
-import { DEFAULT_RELAY_PORT } from '@figma-pilot/shared';
+import { DEFAULT_RELAY_PORT } from '@vibe-design/shared';
 
 /**
  * Standalone CLI entry point for the relay server.
  * Usage: node dist/cli.js
  */
-const port = parseInt(process.env.FIGMA_PILOT_PORT || String(DEFAULT_RELAY_PORT), 10);
+const port = parseInt(process.env.VIBE_DESIGN_PORT || String(DEFAULT_RELAY_PORT), 10);
 
 startRelay(port).then((relay) => {
   process.on('SIGINT', () => {

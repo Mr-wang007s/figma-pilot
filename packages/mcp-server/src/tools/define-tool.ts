@@ -1,5 +1,5 @@
 import type { ZodRawShape } from 'zod';
-import type { CommandType } from '@figma-pilot/shared';
+import type { CommandType } from '@vibe-design/shared';
 
 /**
  * Result content types matching MCP SDK's CallToolResult.

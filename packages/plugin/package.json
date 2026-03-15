@@ -1,7 +1,7 @@
 {
-  "name": "@figma-pilot/plugin",
+  "name": "@vibe-design/plugin",
   "version": "0.1.0",
-  "description": "Figma Plugin for figma-pilot",
+  "description": "Figma Plugin for vibe-design",
   "private": true,
   "type": "module",
   "scripts": {

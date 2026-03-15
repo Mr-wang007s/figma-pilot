@@ -4,10 +4,10 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-PORT="${FIGMA_PILOT_PORT:-3055}"
-CHANNEL="${FIGMA_PILOT_CHANNEL:-default}"
+PORT="${VIBE_DESIGN_PORT:-3055}"
+CHANNEL="${VIBE_DESIGN_CHANNEL:-default}"
 
-echo "=== figma-pilot ==="
+echo "=== vibe-design ==="
 echo "Relay port : $PORT"
 echo "Channel    : $CHANNEL"
 echo ""
@@ -20,7 +20,7 @@ fi
 
 # Start relay in background
 echo "[start] Starting relay server..."
-FIGMA_PILOT_PORT="$PORT" node "$ROOT_DIR/dist/relay/index.js" &
+VIBE_DESIGN_PORT="$PORT" node "$ROOT_DIR/dist/relay/index.js" &
 RELAY_PID=$!
 
 # Wait for relay to be ready
@@ -45,7 +45,7 @@ echo ""
 echo "To use with Claude Code / Cursor, configure:"
 echo "  Command: node $ROOT_DIR/dist/server/index.js"
 echo "  Transport: stdio"
-echo "  Env: FIGMA_PILOT_PORT=$PORT FIGMA_PILOT_CHANNEL=$CHANNEL"
+echo "  Env: VIBE_DESIGN_PORT=$PORT VIBE_DESIGN_CHANNEL=$CHANNEL"
 echo ""
 echo "To connect Figma plugin:"
 echo "  1. Open Figma → Plugins → Development → Import from manifest"

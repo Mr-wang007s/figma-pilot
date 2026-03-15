@@ -7,7 +7,7 @@ import { allTools } from './tools/index.js';
 
 /** Save base64 data to a temp file and return its path */
 function saveToTempFile(base64: string, prefix: string, format: string): string {
-  const dir = join(tmpdir(), `figma-pilot-${prefix}`);
+  const dir = join(tmpdir(), `vibe-design-${prefix}`);
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
   const ext = format.toLowerCase();
   const filename = `${prefix}-${Date.now()}.${ext}`;

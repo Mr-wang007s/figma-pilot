@@ -3,7 +3,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { ChannelManager } from './channel.js';
 import { MessageRouter } from './router.js';
 import { HeartbeatManager } from './heartbeat.js';
-import { DEFAULT_RELAY_PORT, VERSION } from '@figma-pilot/shared';
+import { DEFAULT_RELAY_PORT, VERSION } from '@vibe-design/shared';
 
 export { Channel, ChannelManager } from './channel.js';
 export { MessageRouter } from './router.js';

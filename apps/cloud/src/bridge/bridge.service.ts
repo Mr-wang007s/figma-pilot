@@ -3,13 +3,13 @@ import {
   DEFAULT_TIMEOUT,
   EXPORT_TIMEOUT,
   CommandType,
-  FigmaPilotError,
+  VibeDesignError,
   ErrorCode,
   createCommand,
-} from '@figma-pilot/shared';
-import type { Message } from '@figma-pilot/shared';
-import { PendingRequestManager } from '@figma-pilot/mcp-server';
-import type { CommandSender } from '@figma-pilot/mcp-server';
+} from '@vibe-design/shared';
+import type { Message } from '@vibe-design/shared';
+import { PendingRequestManager } from '@vibe-design/mcp-server';
+import type { CommandSender } from '@vibe-design/mcp-server';
 import { RelayGateway } from '../relay/relay.gateway.js';
 
 @Injectable()
@@ -34,7 +34,7 @@ export class BridgeService implements OnModuleInit {
 
   /**
    * Create a CommandSender scoped to a specific token.
-   * Used by McpService to pass to createFigmaPilotServer.
+   * Used by McpService to pass to createVibeDesignServer.
    */
   createSenderForToken(token: string): CommandSender {
     return {
@@ -60,7 +60,7 @@ export class BridgeService implements OnModuleInit {
     // Try to send to plugin
     const sent = this.relayGateway.sendToPlugin(token, JSON.stringify(msg));
     if (!sent) {
-      throw new FigmaPilotError(
+      throw new VibeDesignError(
         ErrorCode.DISCONNECTED,
         'No Figma plugin connected for this token. Please open the Figma Plugin and connect.',
       );

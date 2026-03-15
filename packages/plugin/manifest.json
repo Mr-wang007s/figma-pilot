@@ -15,8 +15,8 @@
   "ui": "ui.html",
   "networkAccess": {
     "allowedDomains": [
-      "https://figma-pilot.up.railway.app",
-      "wss://figma-pilot.up.railway.app"
+      "https://vibe-design.up.railway.app",
+      "wss://vibe-design.up.railway.app"
     ],
     "devAllowedDomains": [
       "http://localhost:3000",

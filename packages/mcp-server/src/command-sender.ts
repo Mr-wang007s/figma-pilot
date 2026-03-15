@@ -1,4 +1,4 @@
-import type { CommandType } from '@figma-pilot/shared';
+import type { CommandType } from '@vibe-design/shared';
 
 /**
  * Transport-agnostic interface for sending commands to the Figma Plugin.

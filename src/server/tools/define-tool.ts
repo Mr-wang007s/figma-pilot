@@ -3,7 +3,7 @@ import type { ZodRawShape } from 'zod';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { WsTransport } from '../transport.js';
 import { CommandType } from '../../shared/types.js';
-import { FigmaPilotError } from '../../shared/errors.js';
+import { VibeDesignError } from '../../shared/errors.js';
 
 export interface ToolDefinition<T extends ZodRawShape> {
   name: string;
@@ -51,7 +51,7 @@ export function registerFigmaTools(
           const result = await transport.sendCommand(tool.command, transformedParams, tool.timeout);
           return transformResult(result);
         } catch (error) {
-          const errMsg = error instanceof FigmaPilotError
+          const errMsg = error instanceof VibeDesignError
             ? `[${error.code}] ${error.message}`
             : String(error);
           return {

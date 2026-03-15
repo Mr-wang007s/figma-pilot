@@ -21,7 +21,7 @@ COPY packages/mcp-server/ packages/mcp-server/
 COPY apps/cloud/ apps/cloud/
 
 # Build: shared → mcp-server → cloud
-RUN npx turbo build --filter=@figma-pilot/cloud-app
+RUN npx turbo build --filter=@vibe-design/cloud-app
 
 # Runner stage
 FROM node:20-slim AS runner

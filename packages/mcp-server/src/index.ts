@@ -4,7 +4,7 @@ export { designTools, readTools, styleTools, canvasTools, exportTools } from './
 export { ToolDefinition, ToolResult, ToolResultContent, defaultTransformResult } from './tools/index.js';
 
 // Server factory
-export { createFigmaPilotServer } from './create-server.js';
+export { createVibeDesignServer } from './create-server.js';
 export type { CreateServerOptions } from './create-server.js';
 
 // Command sender interface

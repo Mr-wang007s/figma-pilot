@@ -27,7 +27,7 @@ async function bootstrap() {
   const relayGateway = app.get((await import('./relay/relay.gateway.js')).RelayGateway);
   setupWebSocket(httpServer, relayGateway);
 
-  console.log(`[Cloud] figma-pilot cloud service running on port ${port}`);
+  console.log(`[Cloud] vibe-design cloud service running on port ${port}`);
   console.log(`[Cloud] Health: http://localhost:${port}/health`);
   console.log(`[Cloud] MCP:    POST http://localhost:${port}/mcp/:token`);
   console.log(`[Cloud] WS:     ws://localhost:${port}/ws/:token`);

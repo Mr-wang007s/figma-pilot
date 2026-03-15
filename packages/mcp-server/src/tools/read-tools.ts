@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { ToolDefinition } from './define-tool.js';
 import type { ZodRawShape } from 'zod';
-import { CommandType, EXPORT_TIMEOUT } from '@figma-pilot/shared';
+import { CommandType, EXPORT_TIMEOUT } from '@vibe-design/shared';
 
 /**
  * Read / query tools: batch_get, get_screenshot, snapshot_layout, get_editor_state

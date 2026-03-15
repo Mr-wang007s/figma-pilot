@@ -2,10 +2,10 @@
  * Server-level instructions sent to the MCP client during initialization.
  * Describes available tools and recommended usage patterns.
  */
-export const SERVER_INSTRUCTIONS = `The figma-pilot MCP server provides tools for reading and writing to Figma designs, giving you the ability to be an expert design generator and validator for web and mobile applications.
+export const SERVER_INSTRUCTIONS = `The vibe-design MCP server provides tools for reading and writing to design files (Figma, MasterGo, Pixso, etc.), giving you the ability to be an expert design generator and validator for web and mobile applications.
 
-- IMPORTANT: Make sure to ONLY use the figma-pilot MCP tools when reading or searching contents of Figma files (batch_get) and making changes inside Figma files (batch_design).
-- IMPORTANT: Always follow the tool definitions and formats for the figma-pilot MCP tools.
+- IMPORTANT: Make sure to ONLY use the vibe-design MCP tools when reading or searching contents of design files (batch_get) and making changes inside design files (batch_design).
+- IMPORTANT: Always follow the tool definitions and formats for the vibe-design MCP tools.
 
 Available tools:
 - "get_editor_state()": Start with this tool to understand the current Figma file, the current user selection and other essential context information.

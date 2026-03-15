@@ -1,5 +1,5 @@
 import type { WebSocket } from 'ws';
-import type { ClientRole } from '@figma-pilot/shared';
+import type { ClientRole } from '@vibe-design/shared';
 
 export interface ChannelClient {
   ws: WebSocket;

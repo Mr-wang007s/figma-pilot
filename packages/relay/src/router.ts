@@ -1,7 +1,7 @@
 import type { WebSocket } from 'ws';
 import type { ChannelManager } from './channel.js';
-import type { Message, ChannelMessage } from '@figma-pilot/shared';
-import { createMessageId, createTimestamp } from '@figma-pilot/shared';
+import type { Message, ChannelMessage } from '@vibe-design/shared';
+import { createMessageId, createTimestamp } from '@vibe-design/shared';
 
 export class MessageRouter {
   constructor(private channelManager: ChannelManager) {}

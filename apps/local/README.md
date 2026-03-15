@@ -1,6 +1,6 @@
-# @figma-pilot/local-app
+# @vibe-design/local-app
 
-> 本地一键启动的 figma-pilot：内嵌 Relay + MCP Server + stdio 传输层。
+> 本地一键启动的 vibe-design：内嵌 Relay + MCP Server + stdio 传输层。
 
 ## 概述
 
@@ -12,7 +12,7 @@ AI Editor (stdio/MCP)
  ┌─────────────────────┐
  │    local-app         │
  │ ┌────────┐ ┌──────┐ │
- │ │MCP Srv │─│Relay │◄──── Figma Plugin (WS)
+ │ │MCP Srv │─│Relay │◄──── Design Plugin (WS)
  │ └────────┘ └──────┘ │
  └─────────────────────┘
 ```
@@ -21,16 +21,16 @@ AI Editor (stdio/MCP)
 
 1. 启动内嵌 WebSocket Relay（默认 `ws://localhost:9090`）
 2. 创建 `WsTransport`，以 server 角色连接 Relay
-3. 通过 `createFigmaPilotServer` 创建 MCP Server，注册本地工具集
+3. 通过 `createVibeDesignServer` 创建 MCP Server，注册本地工具集
 4. 通过 `StdioServerTransport` 对外暴露 MCP 协议
-5. 等待 Figma Plugin 通过 WebSocket 连接 Relay
+5. 等待 Design Plugin 通过 WebSocket 连接 Relay
 
 ## 环境变量
 
 | 变量 | 默认值 | 说明 |
 |---|---|---|
-| `FIGMA_PILOT_PORT` | `9090` | 内嵌 Relay 监听端口 |
-| `FIGMA_PILOT_CHANNEL` | `figma-pilot` | 通信 Channel ID |
+| `VIBE_DESIGN_PORT` | `9090` | 内嵌 Relay 监听端口 |
+| `VIBE_DESIGN_CHANNEL` | `default` | 通信 Channel ID |
 
 ## 开发
 
@@ -52,7 +52,7 @@ src/
 
 ## 关键依赖
 
-- `@figma-pilot/shared` — 通信协议、类型、常量
-- `@figma-pilot/relay` — 内嵌 WebSocket Relay
-- `@figma-pilot/mcp-server` — MCP Server 工厂 + 工具定义
+- `@vibe-design/shared` — 通信协议、类型、常量
+- `@vibe-design/relay` — 内嵌 WebSocket Relay
+- `@vibe-design/mcp-server` — MCP Server 工厂 + 工具定义
 - `@modelcontextprotocol/sdk` — MCP 协议 SDK（stdio transport）

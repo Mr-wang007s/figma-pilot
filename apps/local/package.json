@@ -1,12 +1,12 @@
 {
-  "name": "@figma-pilot/local-app",
+  "name": "@vibe-design/local-app",
   "version": "0.1.0",
-  "description": "Local one-click figma-pilot: embedded Relay + MCP server + stdio transport",
+  "description": "Local one-click vibe-design: embedded Relay + MCP server + stdio transport",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "bin": {
-    "figma-pilot": "dist/index.js"
+    "vibe-design": "dist/index.js"
   },
   "scripts": {
     "build": "tsup",
@@ -14,9 +14,9 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@figma-pilot/shared": "*",
-    "@figma-pilot/relay": "*",
-    "@figma-pilot/mcp-server": "*",
+    "@vibe-design/shared": "*",
+    "@vibe-design/relay": "*",
+    "@vibe-design/mcp-server": "*",
     "@modelcontextprotocol/sdk": "^1.27.1",
     "ws": "^8.18.0",
     "zod": "^3.25.0"

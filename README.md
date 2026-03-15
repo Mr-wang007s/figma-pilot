@@ -1,8 +1,8 @@
-# figma-pilot
+# vibe-design
 
-AI-driven Figma design control via the Model Context Protocol (MCP).
+AI-driven design control via the Model Context Protocol (MCP).
 
-figma-pilot lets AI agents (Claude Code, Cursor, etc.) programmatically read, create, and modify Figma designs through a set of 14 high-level MCP tools.
+vibe-design lets AI agents (Claude Code, Cursor, etc.) programmatically read, create, and modify designs through a set of 14 high-level MCP tools. Supports Figma today, with MasterGo, Pixso and more design platforms coming soon.
 
 ## Architecture
 
@@ -22,8 +22,8 @@ figma-pilot lets AI agents (Claude Code, Cursor, etc.) programmatically read, cr
              │ ws://localhost:3055          │ wss://host/ws/:token
              ▼                             ▼
     ┌──────────────────────────────────────────────┐
-    │              Figma Plugin                    │
-    │         (Figma Plugin API ↔ Canvas)          │
+    │              Design Plugin                   │
+    │       (Figma / MasterGo / Pixso Plugin API)  │
     └──────────────────────────────────────────────┘
 ```
 
@@ -39,7 +39,7 @@ figma-pilot lets AI agents (Claude Code, Cursor, etc.) programmatically read, cr
 ### Prerequisites
 
 - Node.js >= 18
-- Figma Desktop app
+- Figma Desktop app (or MasterGo / Pixso in the future)
 
 ### Build
 
@@ -57,8 +57,8 @@ npm run build
 node apps/local/dist/index.js
 
 # 或全局安装后
-npm install -g @figma-pilot/local-app
-figma-pilot
+npm install -g @vibe-design/local-app
+vibe-design
 ```
 
 #### Configure Your AI Tool
@@ -68,9 +68,9 @@ figma-pilot
 ```json
 {
   "mcpServers": {
-    "figma-pilot": {
+    "vibe-design": {
       "command": "node",
-      "args": ["/path/to/figma-pilot/apps/local/dist/index.js"]
+      "args": ["/path/to/vibe-design/apps/local/dist/index.js"]
     }
   }
 }
@@ -81,9 +81,9 @@ figma-pilot
 ```json
 {
   "mcpServers": {
-    "figma-pilot": {
+    "vibe-design": {
       "command": "node",
-      "args": ["/path/to/figma-pilot/apps/local/dist/index.js"]
+      "args": ["/path/to/vibe-design/apps/local/dist/index.js"]
     }
   }
 }
@@ -94,8 +94,8 @@ figma-pilot
 ```json
 {
   "mcpServers": {
-    "figma-pilot": {
-      "command": "figma-pilot"
+    "vibe-design": {
+      "command": "vibe-design"
     }
   }
 }
@@ -112,8 +112,8 @@ cp .env.example .env
 npm run start
 
 # Docker 部署
-docker build -f apps/cloud/Dockerfile -t figma-pilot-cloud .
-docker run -p 3000:3000 figma-pilot-cloud
+docker build -f apps/cloud/Dockerfile -t vibe-design-cloud .
+docker run -p 3000:3000 vibe-design-cloud
 ```
 
 **Cloud 环境变量：**
@@ -129,10 +129,10 @@ docker run -p 3000:3000 figma-pilot-cloud
 | Endpoint | Description |
 |----------|-------------|
 | `GET /health` | 健康检查 |
-| `GET /token` | 获取 Token（Figma Plugin 连接用） |
+| `GET /token` | 获取 Token（Plugin 连接用） |
 | `POST /mcp/:token` | MCP 请求入口（AI Agent 调用） |
 | `GET /mcp/:token/sse` | MCP SSE 流（AI Agent 监听） |
-| `ws://host/ws/:token` | WebSocket Relay（Figma Plugin 连接） |
+| `ws://host/ws/:token` | WebSocket Relay（Plugin 连接） |
 
 ### Connect the Figma Plugin
 
@@ -147,8 +147,8 @@ docker run -p 3000:3000 figma-pilot-cloud
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `FIGMA_PILOT_PORT` | `3055` | WebSocket Relay 端口（local mode） |
-| `FIGMA_PILOT_CHANNEL` | `default` | 频道 ID，用于路由 |
+| `VIBE_DESIGN_PORT` | `3055` | WebSocket Relay 端口（local mode） |
+| `VIBE_DESIGN_CHANNEL` | `default` | 频道 ID，用于路由 |
 
 ## MCP Tools
 
@@ -225,14 +225,14 @@ M(copy1, {parentId: frame1, index: 0})
 ## Project Structure
 
 ```
-figma-pilot/
+vibe-design/
 ├── apps/                              ← Runnable applications (entry points)
 │   ├── local/                         ← Local one-click (embedded Relay + stdio MCP)
 │   │   ├── src/index.ts               ←   Starts Relay + MCP Server in one process
 │   │   └── src/ws-transport.ts        ←   CommandSender via local WebSocket
 │   └── cloud/                         ← Cloud NestJS service
 │       ├── src/main.ts                ←   NestJS bootstrap + WebSocket setup
-│       ├── src/mcp/                   ←   HTTP SSE MCP (uses createFigmaPilotServer)
+│       ├── src/mcp/                   ←   HTTP SSE MCP (uses createVibeDesignServer)
 │       ├── src/bridge/                ←   Command forwarding (per-token sender)
 │       ├── src/relay/                 ←   WebSocket gateway (token-based routing)
 │       ├── src/token/                 ←   Token generation & validation
@@ -242,7 +242,7 @@ figma-pilot/
 │   ├── shared/                        ←   Protocol, types, tool definitions, messaging
 │   ├── mcp-server/                    ←   MCP tool registration engine (transport-agnostic)
 │   │   ├── command-sender.ts          ←     CommandSender interface
-│   │   ├── create-server.ts           ←     createFigmaPilotServer() factory
+│   │   ├── create-server.ts           ←     createVibeDesignServer() factory
 │   │   └── tool-presets.ts            ←     Local/Cloud tool overrides
 │   ├── relay/                         ←   WebSocket Relay (embeddable library)
 │   │   ├── index.ts                   ←     startRelay() → RelayInstance
@@ -296,8 +296,8 @@ The project includes `railway.json` configured for `apps/cloud`:
 ### Docker
 
 ```bash
-docker build -f apps/cloud/Dockerfile -t figma-pilot-cloud .
-docker run -p 3000:3000 figma-pilot-cloud
+docker build -f apps/cloud/Dockerfile -t vibe-design-cloud .
+docker run -p 3000:3000 vibe-design-cloud
 ```
 
 ## License

@@ -68,7 +68,7 @@ export function startRelay(port: number = DEFAULT_RELAY_PORT): { close: () => vo
 }
 
 // CLI entry point
-const port = parseInt(process.env.FIGMA_PILOT_PORT || String(DEFAULT_RELAY_PORT), 10);
+const port = parseInt(process.env.VIBE_DESIGN_PORT || String(DEFAULT_RELAY_PORT), 10);
 const relay = startRelay(port);
 
 process.on('SIGINT', () => {

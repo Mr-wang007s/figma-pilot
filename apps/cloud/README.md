@@ -1,13 +1,13 @@
-# @figma-pilot/cloud-app
+# @vibe-design/cloud-app
 
 > 云端 NestJS 服务：HTTP Streamable MCP + WebSocket Relay + Token 管理。
 
 ## 概述
 
-`cloud-app` 是 figma-pilot 的云端部署方案。基于 NestJS 框架，提供 HTTP SSE 方式的 MCP 接口，支持多用户通过 Token 隔离同时使用。Figma Plugin 通过 WebSocket 连接，AI 客户端通过 HTTP 调用 MCP 工具。
+`cloud-app` 是 vibe-design 的云端部署方案。基于 NestJS 框架，提供 HTTP SSE 方式的 MCP 接口，支持多用户通过 Token 隔离同时使用。Design Plugin 通过 WebSocket 连接，AI 客户端通过 HTTP 调用 MCP 工具。
 
 ```
-AI Client (HTTP/SSE)         Figma Plugin (WS)
+AI Client (HTTP/SSE)         Design Plugin (WS)
      ▼                            ▼
 ┌──────────────────────────────────────┐
 │           cloud-app (NestJS)         │
@@ -32,7 +32,7 @@ AI Client (HTTP/SSE)         Figma Plugin (WS)
 | `POST` | `/mcp/:token` | MCP 请求（Streamable HTTP） |
 | `GET` | `/mcp/:token` | MCP SSE 流 |
 | `DELETE` | `/mcp/:token` | 关闭 MCP 会话 |
-| `WS` | `/ws/:token` | Figma Plugin WebSocket 连接 |
+| `WS` | `/ws/:token` | Design Plugin WebSocket 连接 |
 | `GET` | `/health` | 健康检查 |
 
 ## 模块架构
@@ -69,8 +69,8 @@ npm run start --workspace=apps/cloud
 ## Docker 部署
 
 ```bash
-docker build -f apps/cloud/Dockerfile -t figma-pilot-cloud .
-docker run -p 3000:3000 figma-pilot-cloud
+docker build -f apps/cloud/Dockerfile -t vibe-design-cloud .
+docker run -p 3000:3000 vibe-design-cloud
 ```
 
 ## 源码结构
@@ -102,7 +102,7 @@ src/
 
 ## 关键依赖
 
-- `@figma-pilot/shared` — 通信协议、类型、常量
-- `@figma-pilot/mcp-server` — MCP Server 工厂 + 工具定义
+- `@vibe-design/shared` — 通信协议、类型、常量
+- `@vibe-design/mcp-server` — MCP Server 工厂 + 工具定义
 - `@nestjs/*` — NestJS 框架全家桶
 - `@modelcontextprotocol/sdk` — MCP 协议 SDK（Streamable HTTP transport）

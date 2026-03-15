@@ -1,7 +1,7 @@
 {
-  "name": "figma-pilot",
+  "name": "vibe-design",
   "version": "0.1.0",
-  "description": "AI-driven Figma design via MCP protocol",
+  "description": "AI-driven design via MCP protocol — supports Figma, MasterGo, Pixso and more",
   "private": true,
   "workspaces": [
     "packages/*",
@@ -12,12 +12,12 @@
     "dev": "turbo dev",
     "typecheck": "turbo typecheck",
     "clean": "turbo clean",
-    "build:shared": "turbo build --filter=@figma-pilot/shared",
-    "build:relay": "turbo build --filter=@figma-pilot/relay",
-    "build:mcp-server": "turbo build --filter=@figma-pilot/mcp-server",
-    "build:plugin": "turbo build --filter=@figma-pilot/plugin",
-    "build:local": "turbo build --filter=@figma-pilot/local-app",
-    "build:cloud": "turbo build --filter=@figma-pilot/cloud-app"
+    "build:shared": "turbo build --filter=@vibe-design/shared",
+    "build:relay": "turbo build --filter=@vibe-design/relay",
+    "build:mcp-server": "turbo build --filter=@vibe-design/mcp-server",
+    "build:plugin": "turbo build --filter=@vibe-design/plugin",
+    "build:local": "turbo build --filter=@vibe-design/local-app",
+    "build:cloud": "turbo build --filter=@vibe-design/cloud-app"
   },
   "devDependencies": {
     "turbo": "^2.4.0",

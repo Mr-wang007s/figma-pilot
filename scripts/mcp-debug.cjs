@@ -17,7 +17,7 @@
  *   # 探测 Pencil MCP Server
  *   node scripts/mcp-debug.cjs npx -y @anthropic/pencil-mcp --format markdown --output pencil-tools.md
  * 
- *   # 探测本项目的 Figma Pilot
+ *   # 探测本项目的 Vibe Design
  *   node scripts/mcp-debug.cjs node dist/server/index.js --format markdown
  * 
  *   # 只输出 JSON
@@ -60,7 +60,7 @@ if (serverArgs.length === 0) {
 ║    node scripts/mcp-debug.cjs npx -y @anthropic/pencil-mcp  ║
 ║      --format markdown --output pencil-tools.md              ║
 ║                                                              ║
-║    # 探测本项目的 Figma Pilot                                ║
+║    # 探测本项目的 Vibe Design                                ║
 ║    node scripts/mcp-debug.cjs node dist/server/index.js      ║
 ║                                                              ║
 ║  选项:                                                       ║

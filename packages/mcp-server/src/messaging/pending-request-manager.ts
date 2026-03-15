@@ -1,5 +1,5 @@
-import type { Message, ResponseMessage, ChunkMessage, ProgressMessage } from '@figma-pilot/shared';
-import { FigmaPilotError, ErrorCode } from '@figma-pilot/shared';
+import type { Message, ResponseMessage, ChunkMessage, ProgressMessage } from '@vibe-design/shared';
+import { VibeDesignError, ErrorCode } from '@vibe-design/shared';
 
 /**
  * A pending request awaiting a response from the Figma plugin.
@@ -30,7 +30,7 @@ export class PendingRequestManager {
   register(requestId: string, resolve: (data: unknown) => void, reject: (error: Error) => void, timeoutMs: number, command: string): void {
     const timer = setTimeout(() => {
       this.pending.delete(requestId);
-      reject(new FigmaPilotError(ErrorCode.TIMEOUT, `Command ${command} timed out after ${timeoutMs}ms`));
+      reject(new VibeDesignError(ErrorCode.TIMEOUT, `Command ${command} timed out after ${timeoutMs}ms`));
     }, timeoutMs);
 
     this.pending.set(requestId, { resolve, reject, timer });
@@ -59,7 +59,7 @@ export class PendingRequestManager {
           const req = this.pending.get(errMsg.requestId)!;
           clearTimeout(req.timer);
           this.pending.delete(errMsg.requestId);
-          req.reject(new FigmaPilotError(errMsg.error.code as ErrorCode, errMsg.error.message));
+          req.reject(new VibeDesignError(errMsg.error.code as ErrorCode, errMsg.error.message));
         }
         break;
       }
@@ -69,7 +69,7 @@ export class PendingRequestManager {
   /**
    * Reject all pending requests (e.g. on disconnect).
    */
-  rejectAll(error: FigmaPilotError): void {
+  rejectAll(error: VibeDesignError): void {
     for (const [id, req] of this.pending) {
       clearTimeout(req.timer);
       req.reject(error);
@@ -94,7 +94,7 @@ export class PendingRequestManager {
       req.resolve(message.data);
     } else {
       req.reject(
-        new FigmaPilotError(
+        new VibeDesignError(
           (message.error?.code as ErrorCode) || ErrorCode.INTERNAL_ERROR,
           message.error?.message || 'Unknown error',
           message.error?.details,
@@ -124,7 +124,7 @@ export class PendingRequestManager {
       for (let i = 0; i < req.totalChunks!; i++) {
         const part = req.chunks.get(i);
         if (!part) {
-          req.reject(FigmaPilotError.chunkError(`Missing chunk ${i}`));
+          req.reject(VibeDesignError.chunkError(`Missing chunk ${i}`));
           return;
         }
         parts.push(part);

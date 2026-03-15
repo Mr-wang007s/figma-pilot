@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { ToolDefinition } from './define-tool.js';
 import type { ZodRawShape } from 'zod';
-import { CommandType } from '@figma-pilot/shared';
+import { CommandType } from '@vibe-design/shared';
 
 /**
  * Style & variable tools: get_variables, set_variables, get_local_styles, get_local_components

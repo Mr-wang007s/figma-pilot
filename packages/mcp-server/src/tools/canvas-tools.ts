@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { ToolDefinition } from './define-tool.js';
 import type { ZodRawShape } from 'zod';
-import { CommandType } from '@figma-pilot/shared';
+import { CommandType } from '@vibe-design/shared';
 
 /**
  * Canvas operation tools: find_empty_space_on_canvas, search_all_unique_properties, replace_all_matching_properties

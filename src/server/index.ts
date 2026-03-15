@@ -7,15 +7,15 @@ import { SERVER_INSTRUCTIONS } from './instructions.js';
 import { DEFAULT_RELAY_PORT, DEFAULT_CHANNEL_ID, VERSION } from '../shared/constants.js';
 
 async function main() {
-  const relayPort = parseInt(process.env.FIGMA_PILOT_PORT || String(DEFAULT_RELAY_PORT), 10);
-  const channelId = process.env.FIGMA_PILOT_CHANNEL || DEFAULT_CHANNEL_ID;
+  const relayPort = parseInt(process.env.VIBE_DESIGN_PORT || String(DEFAULT_RELAY_PORT), 10);
+  const channelId = process.env.VIBE_DESIGN_CHANNEL || DEFAULT_CHANNEL_ID;
 
-  console.error(`[Server] figma-pilot v${VERSION}`);
+  console.error(`[Server] vibe-design v${VERSION}`);
   console.error(`[Server] Connecting to relay at ws://localhost:${relayPort}`);
 
   // Create MCP server
   const mcpServer = new McpServer(
-    { name: 'figma-pilot', version: VERSION },
+    { name: 'vibe-design', version: VERSION },
     { instructions: SERVER_INSTRUCTIONS },
   );
 

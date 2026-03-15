@@ -1,7 +1,7 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { createFigmaPilotServer, getCloudTools } from '@figma-pilot/mcp-server';
+import { createVibeDesignServer, getCloudTools } from '@vibe-design/mcp-server';
 import { TokenService } from '../token/token.service.js';
 import { BridgeService } from '../bridge/bridge.service.js';
 
@@ -38,7 +38,7 @@ export class McpService implements OnModuleDestroy {
     if (instance) return instance;
 
     // Use the shared factory to create a fully-configured MCP server
-    const server = createFigmaPilotServer({
+    const server = createVibeDesignServer({
       tools: this.cloudTools,
       sender: this.bridgeService.createSenderForToken(token),
       onBeforeToolCall: () => {

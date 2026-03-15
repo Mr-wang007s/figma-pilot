@@ -1,7 +1,7 @@
 {
-  "name": "@figma-pilot/relay",
+  "name": "@vibe-design/relay",
   "version": "0.1.0",
-  "description": "WebSocket relay server for figma-pilot",
+  "description": "WebSocket relay server for vibe-design",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -18,7 +18,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@figma-pilot/shared": "*",
+    "@vibe-design/shared": "*",
     "ws": "^8.18.0"
   },
   "devDependencies": {

@@ -10,5 +10,5 @@ export default defineConfig({
   clean: true,
   splitting: false,
   outDir: 'dist',
-  external: ['@figma-pilot/shared', '@modelcontextprotocol/sdk', 'zod'],
+  external: ['@vibe-design/shared', '@modelcontextprotocol/sdk', 'zod'],
 });

@@ -43,7 +43,7 @@ export async function createNode(type: string, props: Record<string, unknown>): 
       return createComponentNode(props);
     default:
       // Fallback to frame for unknown types
-      console.warn(`[FigmaPilot] Unknown node type "${type}", falling back to FRAME`);
+      console.warn(`[VibeDesign] Unknown node type "${type}", falling back to FRAME`);
       return createFrameNode(props);
   }
 }

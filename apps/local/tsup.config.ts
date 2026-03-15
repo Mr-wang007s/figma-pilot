@@ -12,9 +12,9 @@ export default defineConfig({
   outDir: 'dist',
   banner: { js: '#!/usr/bin/env node' },
   external: [
-    '@figma-pilot/shared',
-    '@figma-pilot/relay',
-    '@figma-pilot/mcp-server',
+    '@vibe-design/shared',
+    '@vibe-design/relay',
+    '@vibe-design/mcp-server',
     '@modelcontextprotocol/sdk',
     'ws',
     'zod',

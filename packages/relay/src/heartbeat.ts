@@ -1,5 +1,5 @@
 import type { WebSocket } from 'ws';
-import { HEARTBEAT_INTERVAL, HEARTBEAT_TIMEOUT } from '@figma-pilot/shared';
+import { HEARTBEAT_INTERVAL, HEARTBEAT_TIMEOUT } from '@vibe-design/shared';
 
 interface ClientMeta {
   ws: WebSocket;

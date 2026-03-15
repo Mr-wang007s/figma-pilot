@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { ZodRawShape } from 'zod';
-import { VERSION, FigmaPilotError } from '@figma-pilot/shared';
+import { VERSION, VibeDesignError } from '@vibe-design/shared';
 import type { ToolDefinition } from './tools/define-tool.js';
 import { defaultTransformResult } from './tools/define-tool.js';
 import { SERVER_INSTRUCTIONS } from './instructions.js';
@@ -24,11 +24,11 @@ export interface CreateServerOptions {
  *   - tools: which tool set to use (local overrides vs cloud overrides)
  *   - sender: how to send commands to the Figma Plugin
  */
-export function createFigmaPilotServer(options: CreateServerOptions): McpServer {
+export function createVibeDesignServer(options: CreateServerOptions): McpServer {
   const { tools, sender, onBeforeToolCall } = options;
 
   const server = new McpServer(
-    { name: 'figma-pilot', version: VERSION },
+    { name: 'vibe-design', version: VERSION },
     { instructions: SERVER_INSTRUCTIONS },
   );
 
@@ -53,7 +53,7 @@ export function createFigmaPilotServer(options: CreateServerOptions): McpServer 
           return transformResult(result) as CallToolResult;
         } catch (error) {
           const errMsg =
-            error instanceof FigmaPilotError
+            error instanceof VibeDesignError
               ? `[${error.code}] ${error.message}`
               : String(error);
           return {

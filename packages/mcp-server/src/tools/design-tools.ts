@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { ToolDefinition } from './define-tool.js';
 import type { ZodRawShape } from 'zod';
-import { CommandType } from '@figma-pilot/shared';
+import { CommandType } from '@vibe-design/shared';
 
 /**
  * batch_design — Execute multiple insert/copy/update/replace/move/delete/image operations

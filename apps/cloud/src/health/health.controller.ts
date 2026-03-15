@@ -1,5 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
-import { VERSION } from '@figma-pilot/shared';
+import { VERSION } from '@vibe-design/shared';
 import { TokenService } from '../token/token.service.js';
 import { ChannelService } from '../relay/channel.service.js';
 

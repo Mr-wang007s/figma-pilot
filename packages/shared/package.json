@@ -1,7 +1,7 @@
 {
-  "name": "@figma-pilot/shared",
+  "name": "@vibe-design/shared",
   "version": "0.1.0",
-  "description": "Shared protocol, types, and constants for figma-pilot",
+  "description": "Shared protocol, types, and constants for vibe-design",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

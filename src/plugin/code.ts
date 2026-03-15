@@ -37,7 +37,7 @@ function init() {
   const editor = figma.editorType;
   const size = UI_SIZE[editor] ?? UI_SIZE.figma;
 
-  console.log(`[FigmaPilot] Loaded in ${editor} editor`);
+  console.log(`[VibeDesign] Loaded in ${editor} editor`);
 
   // Show UI – the panel stays open so the WebSocket bridge keeps running
   figma.showUI(__html__, {
@@ -60,7 +60,7 @@ function init() {
         params: Record<string, unknown>;
       };
 
-      console.log(`[FigmaPilot] CMD ← ${command.command} (${command.id})`);
+      console.log(`[VibeDesign] CMD ← ${command.command} (${command.id})`);
 
       // Notify UI that code.ts received the command
       figma.ui.postMessage({
@@ -75,7 +75,7 @@ function init() {
         const result = await handleCommand(command.command, command.params);
         const elapsed = Date.now() - startTime;
 
-        console.log(`[FigmaPilot] CMD ✓ ${command.command} (${elapsed}ms)`);
+        console.log(`[VibeDesign] CMD ✓ ${command.command} (${elapsed}ms)`);
 
         // Notify UI about handler success
         figma.ui.postMessage({
@@ -101,7 +101,7 @@ function init() {
         const errMsg = error instanceof Error ? error.message : String(error);
         const errCode = (error as { code?: string })?.code || 'INTERNAL_ERROR';
 
-        console.error(`[FigmaPilot] ERR ${command.command}: ${errMsg}`);
+        console.error(`[VibeDesign] ERR ${command.command}: ${errMsg}`);
 
         // Notify UI about handler error
         figma.ui.postMessage({

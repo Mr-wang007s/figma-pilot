@@ -7,18 +7,18 @@ import {
   DEFAULT_RELAY_PORT,
   DEFAULT_CHANNEL_ID,
   CommandType,
-  FigmaPilotError,
+  VibeDesignError,
   ErrorCode,
   createCommand,
   createChannelMessage,
-} from '@figma-pilot/shared';
-import type { Message } from '@figma-pilot/shared';
-import { PendingRequestManager } from '@figma-pilot/mcp-server';
-import type { CommandSender } from '@figma-pilot/mcp-server';
+} from '@vibe-design/shared';
+import type { Message } from '@vibe-design/shared';
+import { PendingRequestManager } from '@vibe-design/mcp-server';
+import type { CommandSender } from '@vibe-design/mcp-server';
 
 /**
  * WebSocket transport that connects to the embedded relay as the "server" role.
- * Implements CommandSender so it can be passed to createFigmaPilotServer.
+ * Implements CommandSender so it can be passed to createVibeDesignServer.
  */
 export class WsTransport implements CommandSender {
   private ws: WebSocket | null = null;
@@ -60,7 +60,7 @@ export class WsTransport implements CommandSender {
 
         this.ws.on('close', () => {
           console.error('[Transport] Disconnected from relay');
-          this.pendingManager.rejectAll(FigmaPilotError.disconnected());
+          this.pendingManager.rejectAll(VibeDesignError.disconnected());
           if (!this.closed) {
             this.scheduleReconnect();
           }
@@ -68,7 +68,7 @@ export class WsTransport implements CommandSender {
 
         this.ws.on('error', (err) => {
           console.error('[Transport] WebSocket error:', err.message);
-          reject(new FigmaPilotError(ErrorCode.DISCONNECTED, err.message));
+          reject(new VibeDesignError(ErrorCode.DISCONNECTED, err.message));
         });
       } catch (err) {
         reject(err);
@@ -88,7 +88,7 @@ export class WsTransport implements CommandSender {
     timeout?: number,
   ): Promise<unknown> {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
-      throw FigmaPilotError.disconnected();
+      throw VibeDesignError.disconnected();
     }
 
     const msg = createCommand(this.channelId, command, params);
@@ -142,7 +142,7 @@ export class WsTransport implements CommandSender {
 
   close(): void {
     this.closed = true;
-    this.pendingManager.rejectAll(FigmaPilotError.disconnected('Transport closing'));
+    this.pendingManager.rejectAll(VibeDesignError.disconnected('Transport closing'));
     if (this.ws) {
       this.ws.close();
       this.ws = null;
