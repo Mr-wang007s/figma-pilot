@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+/* ── Theme Tokens ── */
+:root {
+  --bg: 0 0% 100%; --fg: 240 10% 3.9%;
+  --card: 0 0% 100%; --card-fg: 240 10% 3.9%;
+  --primary: 240 5.9% 10%; --primary-fg: 0 0% 98%;
+  --muted: 240 4.8% 95.9%; --muted-fg: 240 3.8% 46.1%;
+  --border: 240 5.9% 90%; --input: 240 5.9% 90%;
+  --ring: 240 5.9% 10%; --destructive: 0 84.2% 60.2%;
+  --success: 142.1 76.2% 36.3%; --warning: 38 92% 50%;
+  --radius: 0.5rem;
+}
+.dark {
+  --bg: 240 10% 3.9%; --fg: 0 0% 98%;
+  --card: 240 10% 6%; --card-fg: 0 0% 98%;
+  --primary: 0 0% 98%; --primary-fg: 240 5.9% 10%;
+  --muted: 240 3.7% 15.9%; --muted-fg: 240 5% 64.9%;
+  --border: 240 3.7% 15.9%; --input: 240 3.7% 15.9%;
+  --ring: 240 4.9% 83.9%; --destructive: 0 62.8% 30.6%;
+  --success: 142.1 70.6% 45.3%; --warning: 38 92% 50%;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { font-size: 13px; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: hsl(var(--fg)); background: hsl(var(--bg));
+  line-height: 1.5; -webkit-font-smoothing: antialiased;
+}
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: hsl(var(--muted-fg) / 0.3); border-radius: 2px; }
+
+/* ── Layout ── */
+.root {
+  display: flex; flex-direction: column;
+  height: 100vh; overflow: hidden;
+}
+.main {
+  flex: 1; overflow-y: auto;
+  padding: 16px; display: flex; flex-direction: column; gap: 12px;
+}
+
+/* ── Header: single row, compact ── */
+.hdr {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid hsl(var(--border));
+  flex-shrink: 0;
+}
+.hdr-icon {
+  width: 20px; height: 20px; flex-shrink: 0; opacity: .65;
+}
+.hdr-title {
+  font-size: 13px; font-weight: 600; white-space: nowrap;
+}
+.hdr-spacer { flex: 1; }
+.status-dot {
+  width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+}
+.status-dot.on { background: hsl(var(--success)); box-shadow: 0 0 6px hsl(var(--success) / 0.4); }
+.status-dot.off { background: hsl(var(--muted-fg) / 0.35); }
+.status-dot.wait { background: hsl(var(--warning)); animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+.status-text {
+  font-size: 10px; color: hsl(var(--muted-fg));
+  white-space: nowrap;
+}
+.status-text.on { color: hsl(var(--success)); font-weight: 500; }
+.status-text.wait { color: hsl(var(--warning)); font-weight: 500; }
+
+/* ── Section Card ── */
+.card {
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.card-body {
+  padding: 12px;
+}
+
+/* ── Field ── */
+.field + .field { margin-top: 10px; }
+.field-lbl {
+  font-size: 10px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.05em; color: hsl(var(--muted-fg));
+  margin-bottom: 4px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.input {
+  width: 100%; padding: 6px 8px;
+  border: 1px solid hsl(var(--input)); border-radius: 4px;
+  font-size: 11px; font-family: "SF Mono","Fira Code",Consolas,monospace;
+  background: hsl(var(--bg)); color: hsl(var(--fg));
+  outline: none; transition: border-color .15s;
+}
+.input:focus {
+  border-color: hsl(var(--ring));
+  box-shadow: 0 0 0 2px hsl(var(--ring) / 0.08);
+}
+
+/* ── Token row ── */
+.token-row {
+  display: flex; align-items: center; gap: 6px;
+  min-height: 28px;
+}
+.token-val {
+  flex: 1; font-family: "SF Mono","Fira Code",Consolas,monospace;
+  font-size: 12px; font-weight: 600; color: hsl(var(--fg));
+  word-break: break-all; user-select: all; line-height: 1.3;
+}
+.token-val.dim {
+  color: hsl(var(--muted-fg)); font-weight: 400; font-size: 11px;
+}
+.token-val.err {
+  color: hsl(var(--destructive)); font-weight: 400; font-size: 11px;
+}
+
+/* ── Config code block ── */
+.code-block {
+  position: relative;
+  font-family: "SF Mono","Fira Code",Consolas,monospace;
+  font-size: 10.5px; line-height: 1.55;
+  background: hsl(240 10% 4%); color: hsl(0 0% 82%);
+  padding: 10px 12px; border-radius: 6px;
+  overflow-x: auto; white-space: pre;
+  max-height: 110px; cursor: pointer;
+  margin-top: 8px;
+  transition: background .12s;
+}
+.dark .code-block { background: hsl(240 6% 8%); }
+.code-block:hover { background: hsl(240 10% 7%); }
+.dark .code-block:hover { background: hsl(240 6% 11%); }
+.code-block.dim {
+  color: hsl(0 0% 50%); font-style: italic;
+  display: flex; align-items: center; justify-content: center;
+  min-height: 48px;
+}
+
+/* ── Tabs ── */
+.tabs { display: inline-flex; gap: 0; }
+.tab {
+  padding: 3px 10px; font-size: 10px; font-weight: 500;
+  border: 1px solid hsl(var(--border));
+  background: transparent; color: hsl(var(--muted-fg));
+  cursor: pointer; transition: all .12s;
+}
+.tab:first-child { border-radius: 4px 0 0 4px; }
+.tab:last-child { border-radius: 0 4px 4px 0; border-left: none; }
+.tab.on {
+  background: hsl(var(--primary)); color: hsl(var(--primary-fg));
+  border-color: hsl(var(--primary));
+}
+.tab.on + .tab { border-left-color: hsl(var(--primary)); }
+
+/* ── Copy Button ── */
+.copy-bar {
+  display: flex; justify-content: flex-end; margin-top: 6px;
+}
+.btn-copy {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: transparent; color: hsl(var(--muted-fg));
+  border: 1px solid hsl(var(--border));
+  padding: 3px 10px; font-size: 10px; border-radius: 4px;
+  cursor: pointer; transition: all .12s;
+}
+.btn-copy:hover { background: hsl(var(--muted)); color: hsl(var(--fg)); }
+.btn-copy.ok { background: hsl(var(--success)); color: #fff; border-color: hsl(var(--success)); }
+
+/* ── Icon button ── */
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border: none; border-radius: 4px;
+  background: transparent; color: hsl(var(--muted-fg));
+  cursor: pointer; transition: all .12s; flex-shrink: 0;
+}
+.icon-btn:hover { background: hsl(var(--muted)); color: hsl(var(--fg)); }
+.icon-btn:active { transform: scale(0.9); }
+
+/* ── Connect Button ── */
+.btn-connect {
+  width: 100%; padding: 8px 0;
+  border-radius: var(--radius);
+  font-size: 12px; font-weight: 600;
+  cursor: pointer; border: none;
+  transition: all .12s; outline: none;
+}
+.btn-connect:active { transform: scale(0.98); }
+.btn-connect.connect {
+  background: hsl(var(--primary)); color: hsl(var(--primary-fg));
+}
+.btn-connect.connect:hover { opacity: 0.9; }
+.btn-connect.disconnect {
+  background: transparent; color: hsl(var(--destructive));
+  border: 1px solid hsl(var(--destructive) / 0.3);
+}
+.btn-connect.disconnect:hover { background: hsl(var(--destructive) / 0.06); }
+.btn-connect:disabled {
+  opacity: 0.5; cursor: not-allowed;
+}
+
+/* ── Bottom Tab Bar (Local / Remote) ── */
+.tab-bar {
+  display: flex; border-top: 1px solid hsl(var(--border));
+  flex-shrink: 0;
+}
+.tab-bar-item {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  gap: 2px; padding: 8px 0 6px;
+  background: none; border: none;
+  color: hsl(var(--muted-fg));
+  font-size: 9px; font-weight: 500;
+  cursor: pointer; transition: all .12s;
+  position: relative;
+}
+.tab-bar-item.on { color: hsl(var(--fg)); }
+.tab-bar-item.on::before {
+  content: ''; position: absolute; top: 0; left: 20%; right: 20%;
+  height: 2px; background: hsl(var(--primary)); border-radius: 0 0 2px 2px;
+}
+.tab-bar-item svg { width: 14px; height: 14px; }
+
+/* ── Log (collapsible) ── */
+.log-bar {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.log-toggle {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 10px; font-weight: 500; color: hsl(var(--muted-fg));
+  cursor: pointer; user-select: none; padding: 2px 0;
+  background: none; border: none;
+}
+.log-toggle:hover { color: hsl(var(--fg)); }
+.log-toggle svg { width: 10px; height: 10px; transition: transform .15s; }
+.log-toggle.open svg { transform: rotate(90deg); }
+.stats {
+  display: flex; gap: 10px; font-size: 10px; color: hsl(var(--muted-fg));
+}
+.stat-v { font-weight: 600; color: hsl(var(--fg)); font-variant-numeric: tabular-nums; }
+.log {
+  font-family: "SF Mono","Fira Code",Consolas,monospace;
+  font-size: 9.5px; line-height: 1.5; color: hsl(var(--muted-fg));
+  background: hsl(var(--muted)); border-radius: var(--radius);
+  padding: 0 8px; border: 1px solid hsl(var(--border));
+  overflow-y: auto; max-height: 0; transition: max-height .2s, padding .2s, opacity .2s;
+  opacity: 0;
+}
+.log.open { max-height: 180px; padding: 6px 8px; opacity: 1; }
+.log-entry { margin-bottom: 1px; word-break: break-all; }
+.log-entry.error { color: hsl(var(--destructive)); }
+.log-entry.success { color: hsl(var(--success)); }
+.log-entry.cmd { color: hsl(217 91% 60%); font-weight: 600; }
+.log-entry.detail { color: hsl(271 76% 53%); padding-left: 10px; font-size: 9px; }
+.log-entry.relay { color: hsl(25 95% 53%); }
+
+/* ── Utility ── */
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="root" id="root">
+
+  <!-- ═══ HEADER ═══ -->
+  <div class="hdr">
+    <svg class="hdr-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+    </svg>
+    <span class="hdr-title">Design Pilot</span>
+    <span class="hdr-spacer"></span>
+    <span class="status-dot off" id="dot"></span>
+    <span class="status-text" id="statusTxt">Offline</span>
+  </div>
+
+  <!-- ═══ SCROLLABLE MAIN ═══ -->
+  <div class="main">
+
+    <!-- ═══ REMOTE SECTION ═══ -->
+    <div id="remoteSection" class="hidden">
+
+      <!-- Token -->
+      <div class="card">
+        <div class="card-body">
+          <div class="field">
+            <div class="field-lbl">
+              <span>Token</span>
+              <button class="icon-btn" onclick="refreshToken()" title="Regenerate token">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+              </button>
+            </div>
+            <div class="token-row">
+              <span class="token-val dim" id="tokenVal">Generating…</span>
+            </div>
+          </div>
+
+          <!-- MCP Config -->
+          <div class="field">
+            <div class="field-lbl">
+              <span>MCP Config</span>
+              <div class="tabs">
+                <button class="tab on" id="tabClaude" onclick="switchTab('claude')">Claude</button>
+                <button class="tab" id="tabCursor" onclick="switchTab('cursor')">Cursor</button>
+              </div>
+            </div>
+            <div class="code-block dim" id="mcpCode" onclick="copyConfig()">Waiting for token…</div>
+            <div class="copy-bar">
+              <button class="btn-copy" id="copyBtn" onclick="copyConfig()">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                <span id="copyTxt">Copy</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ═══ LOCAL SECTION ═══ -->
+    <div id="localSection">
+      <div class="card">
+        <div class="card-body">
+          <div class="field">
+            <div class="field-lbl">WebSocket URL</div>
+            <input class="input" id="relayUrl" type="text" value="ws://localhost:3055" spellcheck="false" />
+          </div>
+          <div class="field">
+            <div class="field-lbl">Channel</div>
+            <input class="input" id="channelId" type="text" value="default" placeholder="default" spellcheck="false" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ Connect ═══ -->
+    <button class="btn-connect connect" id="connBtn" onclick="toggleConn()">Connect</button>
+
+    <!-- ═══ Log (collapsible) ═══ -->
+    <div>
+      <div class="log-bar">
+        <button class="log-toggle" id="logToggle" onclick="toggleLog()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          Log
+        </button>
+        <div class="stats">
+          <span>Cmd <span class="stat-v" id="cmdN">0</span></span>
+          <span>Err <span class="stat-v" id="errN">0</span></span>
+        </div>
+      </div>
+      <div class="log" id="log"></div>
+    </div>
+
+  </div>
+
+  <!-- ═══ BOTTOM TAB BAR ═══ -->
+  <div class="tab-bar">
+    <button class="tab-bar-item on" id="tabLocal" onclick="setMode('local')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+      </svg>
+      Local
+    </button>
+    <button class="tab-bar-item" id="tabRemote" onclick="setMode('cloud')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 10h-1.26A8 8 0 109 20h9a5 5 0 000-10z"/>
+      </svg>
+      Remote
+    </button>
+  </div>
+
+</div>
+
+<script>
+/* ═══════════════════════════════════════
+   Design Pilot — Plugin UI
+   ═══════════════════════════════════════ */
+
+var CLOUD_URL = 'https://figma-pilot.up.railway.app';
+var LOCAL_URL = 'ws://localhost:3055';
+var DEF_CH = 'default';
+
+var ws = null, rTimer = null, rAttempt = 0;
+var connAt = null;
+var cmdN = 0, errN = 0;
+var token = null, mode = 'local', tab = 'claude';
+var MAX_LOG = 150;
+var R_DELAYS = [1000, 2000, 4000, 8000, 16000, 30000];
+
+function uuid() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    try { return crypto.randomUUID(); } catch(_){}
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    var r = Math.random()*16|0; return (c==='x'?r:(r&0x3|0x8)).toString(16);
+  });
+}
+
+/* ── Theme ── */
+(function() {
+  var bg = getComputedStyle(document.body).backgroundColor;
+  if (bg) {
+    var m = bg.match(/\d+/g);
+    if (m && m.length >= 3) {
+      var b = (parseInt(m[0])*299+parseInt(m[1])*587+parseInt(m[2])*114)/1000;
+      if (b < 128) document.getElementById('root').classList.add('dark');
+    }
+  }
+})();
+
+/* ── Log ── */
+function log(msg, cls) {
+  var el = document.getElementById('log');
+  var e = document.createElement('div');
+  e.className = 'log-entry' + (cls ? ' ' + cls : '');
+  e.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg;
+  el.appendChild(e);
+  while (el.children.length > MAX_LOG) el.removeChild(el.firstChild);
+  el.scrollTop = el.scrollHeight;
+}
+
+function toggleLog() {
+  var t = document.getElementById('logToggle');
+  var l = document.getElementById('log');
+  var open = l.classList.toggle('open');
+  t.classList.toggle('open', open);
+}
+
+/* ── Status ── */
+function setStatus(s) {
+  var dot = document.getElementById('dot');
+  var txt = document.getElementById('statusTxt');
+  var btn = document.getElementById('connBtn');
+
+  dot.className = 'status-dot ' + (s === 'connected' ? 'on' : s === 'reconnecting' ? 'wait' : 'off');
+  txt.className = 'status-text ' + (s === 'connected' ? 'on' : s === 'reconnecting' ? 'wait' : '');
+  txt.textContent = s === 'connected' ? 'Connected' : s === 'reconnecting' ? 'Reconnecting…' : 'Offline';
+
+  if (s === 'connected') {
+    btn.textContent = 'Disconnect';
+    btn.className = 'btn-connect disconnect';
+  } else {
+    btn.textContent = 'Connect';
+    btn.className = 'btn-connect connect';
+  }
+  btn.disabled = (s === 'reconnecting');
+}
+
+/* ── Mode (bottom tab) ── */
+function setMode(m) {
+  if (ws) disconnect();
+  mode = m;
+  var isR = m === 'cloud';
+  document.getElementById('tabLocal').className = 'tab-bar-item' + (!isR ? ' on' : '');
+  document.getElementById('tabRemote').className = 'tab-bar-item' + (isR ? ' on' : '');
+  document.getElementById('remoteSection').classList.toggle('hidden', !isR);
+  document.getElementById('localSection').classList.toggle('hidden', isR);
+  if (isR && !token) fetchToken();
+  log('Mode: ' + (isR ? 'Remote' : 'Local'));
+}
+
+/* ── Token ── */
+async function fetchToken() {
+  var el = document.getElementById('tokenVal');
+  var code = document.getElementById('mcpCode');
+  el.textContent = 'Generating…'; el.className = 'token-val dim';
+  code.textContent = 'Waiting for token…'; code.className = 'code-block dim';
+
+  var saved = null;
+  try { saved = localStorage.getItem('fp-token'); } catch(_){}
+  if (saved) {
+    try {
+      var r = await fetch(getBaseUrl() + '/api/token/' + saved);
+      if (r.ok) {
+        token = saved;
+        el.textContent = token; el.className = 'token-val';
+        updateMcp();
+        log('Token restored', 'success');
+        return;
+      }
+    } catch(_){}
+  }
+  try {
+    var r = await fetch(getBaseUrl() + '/api/token', { method: 'POST' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var d = await r.json();
+    token = d.token;
+    try { localStorage.setItem('fp-token', token); } catch(_){}
+    el.textContent = token; el.className = 'token-val';
+    updateMcp();
+    log('Token generated', 'success');
+  } catch(e) {
+    el.textContent = 'Failed — click ↻ to retry';
+    el.className = 'token-val err';
+    code.textContent = 'Token required'; code.className = 'code-block dim';
+    log('Token error: ' + e.message, 'error');
+    errN++; updStats();
+  }
+}
+
+async function refreshToken() {
+  if (token) {
+    try { await fetch(getBaseUrl() + '/api/token/' + token, { method: 'DELETE' }); } catch(_){}
+  }
+  try { localStorage.removeItem('fp-token'); } catch(_){}
+  token = null;
+  if (ws) disconnect();
+  await fetchToken();
+}
+
+function getBaseUrl() { return CLOUD_URL; }
+
+function getWsUrl() {
+  if (mode === 'local') return document.getElementById('relayUrl').value.trim() || LOCAL_URL;
+  var base = getBaseUrl().replace(/^https:\/\//, 'wss://').replace(/^http:\/\//, 'ws://');
+  return base + '/ws/' + (token || '');
+}
+
+/* ── MCP Config ── */
+function updateMcp() {
+  if (!token) return;
+  var el = document.getElementById('mcpCode');
+  var url = getBaseUrl() + '/mcp/' + token;
+  if (tab === 'claude') {
+    el.textContent = JSON.stringify({ mcpServers: { 'design-pilot': { url: url } } }, null, 2);
+  } else {
+    el.textContent = url;
+  }
+  el.className = 'code-block';
+}
+
+function switchTab(t) {
+  tab = t;
+  document.getElementById('tabClaude').className = 'tab' + (t === 'claude' ? ' on' : '');
+  document.getElementById('tabCursor').className = 'tab' + (t === 'cursor' ? ' on' : '');
+  updateMcp();
+}
+
+async function copyConfig() {
+  var code = document.getElementById('mcpCode');
+  if (code.classList.contains('dim')) return; // nothing to copy
+  var text = code.textContent;
+  var btn = document.getElementById('copyBtn');
+  var txt = document.getElementById('copyTxt');
+  try {
+    await navigator.clipboard.writeText(text);
+    txt.textContent = 'Copied!'; btn.classList.add('ok');
+    setTimeout(function(){ txt.textContent = 'Copy'; btn.classList.remove('ok'); }, 1500);
+  } catch(_) {
+    var range = document.createRange();
+    range.selectNodeContents(code);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    txt.textContent = 'Selected';
+    setTimeout(function(){ txt.textContent = 'Copy'; }, 2000);
+  }
+}
+
+/* ── Stats ── */
+function updStats() {
+  document.getElementById('cmdN').textContent = cmdN;
+  document.getElementById('errN').textContent = errN;
+}
+
+/* ── Connection ── */
+function connect() {
+  var url;
+  if (mode === 'cloud') {
+    if (!token) { log('No token. Click ↻ to regenerate.', 'error'); return; }
+    url = getWsUrl();
+  } else {
+    url = document.getElementById('relayUrl').value.trim() || LOCAL_URL;
+  }
+  if (!url) { log('URL is empty', 'error'); return; }
+  log('Connecting…');
+  setStatus('reconnecting');
+  try { ws = new WebSocket(url); } catch(e) {
+    log('WebSocket error: ' + e.message, 'error');
+    setStatus('disconnected'); return;
+  }
+
+  ws.onopen = function() {
+    log('Connected', 'success');
+    setStatus('connected');
+    rAttempt = 0; connAt = Date.now();
+    if (mode === 'local') {
+      var ch = document.getElementById('channelId').value.trim() || DEF_CH;
+      try {
+        ws.send(JSON.stringify({
+          id: uuid(), type: 'CHANNEL', channelId: ch,
+          timestamp: Date.now(), action: 'join', role: 'plugin'
+        }));
+        log('Channel: ' + ch, 'success');
+      } catch(e) { log('Join error: ' + e.message, 'error'); errN++; updStats(); }
+    }
+    parent.postMessage({ pluginMessage: { type: 'get-editor-info' } }, '*');
+  };
+
+  ws.onmessage = function(ev) {
+    var msg;
+    try { msg = JSON.parse(ev.data); } catch(_) {
+      log('Parse error: ' + ev.data.slice(0, 60), 'error'); return;
+    }
+    if (msg.type === 'COMMAND') {
+      cmdN++; updStats();
+      log('← ' + msg.command, 'cmd');
+      if (!window._t) window._t = {};
+      window._t[msg.id] = Date.now();
+      parent.postMessage({ pluginMessage: { type: 'ws-message', data: msg } }, '*');
+    } else if (msg.type === 'CHANNEL') {
+      var ok = msg.data?.success;
+      log('Channel ' + (msg.action||'') + (ok ? ' ✓' : ok===false ? ' ✗' : ''), ok===false ? 'error' : 'relay');
+    } else if (msg.type === 'HEARTBEAT') {
+      ws.send(JSON.stringify({
+        id: uuid(), type: 'HEARTBEAT',
+        channelId: msg.channelId || '', timestamp: Date.now()
+      }));
+    }
+  };
+
+  ws.onclose = function() {
+    log('Disconnected');
+    setStatus('disconnected'); ws = null; connAt = null;
+    schedReconn();
+  };
+
+  ws.onerror = function() { errN++; updStats(); log('Connection error', 'error'); };
+}
+
+function disconnect() {
+  if (rTimer) { clearTimeout(rTimer); rTimer = null; }
+  rAttempt = 0;
+  if (ws) { ws.close(); ws = null; }
+  setStatus('disconnected'); connAt = null;
+  log('Disconnected');
+}
+
+function toggleConn() {
+  if (ws && ws.readyState === WebSocket.OPEN) disconnect();
+  else connect();
+}
+
+function schedReconn() {
+  var d = R_DELAYS[Math.min(rAttempt, R_DELAYS.length - 1)];
+  rAttempt++;
+  log('Reconnect in ' + (d/1000) + 's (#' + rAttempt + ')');
+  setStatus('reconnecting');
+  rTimer = setTimeout(connect, d);
+}
+
+/* ── Messages from code.ts ── */
+window.onmessage = function(ev) {
+  var msg = ev.data.pluginMessage;
+  if (!msg) return;
+
+  if (msg.type === 'ws-send' && ws && ws.readyState === WebSocket.OPEN) {
+    var r = msg.data;
+    var elapsed = '';
+    if (window._t && window._t[r.requestId]) {
+      elapsed = ' ' + (Date.now() - window._t[r.requestId]) + 'ms';
+      delete window._t[r.requestId];
+    }
+    if (!r.success) { errN++; updStats(); }
+    log('→ ' + (r.success ? '✓' : '✗') + elapsed, r.success ? 'success' : 'error');
+    ws.send(JSON.stringify(r));
+    return;
+  }
+
+  if (msg.type === 'ws-send' && (!ws || ws.readyState !== WebSocket.OPEN)) {
+    errN++; updStats();
+    log('Not connected', 'error');
+    return;
+  }
+
+  if (msg.type === 'log') {
+    log(msg.message, msg.level === 'error' ? 'error' : msg.level === 'success' ? 'success' : '');
+    return;
+  }
+
+  if (msg.type === 'editor-info' && msg.data) return;
+};
+
+/* ── Init ── */
+setMode('local');
+</script>
+</body>
+</html>

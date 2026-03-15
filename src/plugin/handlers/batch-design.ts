@@ -1,7 +1,7 @@
 import { registerHandler } from './index.js';
 import { parseBatchDSL, validateBindings } from '../utils/dsl-parser.js';
 import type { ParsedOperation } from '../utils/dsl-parser.js';
-import { createNode, applyPropsToNode, applyLayoutSizing } from './nodes/index.js';
+import { applyPropsToNode, applyLayoutSizing } from './nodes/index.js';
 import { serializeNode } from '../utils/serializer.js';
 
 const MAX_OPERATIONS = 25;

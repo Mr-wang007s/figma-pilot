@@ -15,7 +15,7 @@
     "build:shared": "turbo build --filter=@vibe-design/shared",
     "build:relay": "turbo build --filter=@vibe-design/relay",
     "build:mcp-server": "turbo build --filter=@vibe-design/mcp-server",
-    "build:plugin": "turbo build --filter=@vibe-design/plugin",
+    "build:plugin": "turbo build --filter=@vibe-design/figma-plugin",
     "build:local": "turbo build --filter=@vibe-design/local-app",
     "build:cloud": "turbo build --filter=@vibe-design/cloud-app"
   },
