@@ -4,6 +4,9 @@ dist/
 # Dependencies
 node_modules/
 
+# Turborepo
+.turbo/
+
 # Database
 *.db
 *.db-shm
@@ -17,6 +20,11 @@ node_modules/
 .DS_Store
 Thumbs.db
 
+# Environment variables
+.env
+.env.local
+.env.*.local
+
 # Local config
 mcp-config.json
 
@@ -26,6 +34,9 @@ _*.js
 
 # Test results
 tests/results/
+
+# Docker
+*.log
 
 # CodeBuddy memory
 .codebuddy/memory/

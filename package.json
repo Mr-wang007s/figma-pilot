@@ -2,36 +2,28 @@
   "name": "figma-pilot",
   "version": "0.1.0",
   "description": "AI-driven Figma design via MCP protocol",
-  "type": "module",
-  "main": "dist/server/index.js",
-  "bin": {
-    "figma-pilot": "dist/server/index.js"
-  },
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
-    "build": "tsup && node scripts/build-plugin.js",
-    "build:server": "tsup",
-    "build:plugin": "node scripts/build-plugin.js",
-    "dev": "tsx scripts/dev.ts",
-    "start": "bash scripts/start.sh",
-    "clean": "rm -rf dist",
-    "typecheck": "tsc --noEmit"
-  },
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.27.1",
-    "ws": "^8.18.0",
-    "zod": "^3.25.0"
+    "build": "turbo build",
+    "dev": "turbo dev",
+    "typecheck": "turbo typecheck",
+    "clean": "turbo clean",
+    "build:shared": "turbo build --filter=@figma-pilot/shared",
+    "build:relay": "turbo build --filter=@figma-pilot/relay",
+    "build:local": "turbo build --filter=@figma-pilot/local",
+    "build:plugin": "turbo build --filter=@figma-pilot/plugin",
+    "build:cloud": "turbo build --filter=@figma-pilot/cloud"
   },
   "devDependencies": {
-    "@figma/plugin-typings": "^1.123.0",
-    "@types/node": "^22.0.0",
-    "@types/ws": "^8.5.0",
-    "esbuild": "^0.24.0",
-    "tsup": "^8.3.0",
-    "tsx": "^4.19.0",
+    "turbo": "^2.4.0",
     "typescript": "^5.6.0"
   },
   "engines": {
     "node": ">=18.0.0"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "packageManager": "npm@10.0.0"
 }
