@@ -26,10 +26,10 @@ function uuid(): string {
 
 /** Sizing for the UI panel per editor type */
 const UI_SIZE: Record<string, { width: number; height: number }> = {
-  figma:  { width: 300, height: 380 },
-  figjam: { width: 300, height: 380 },
-  slides: { width: 300, height: 380 },
-  buzz:   { width: 300, height: 380 },
+  figma:  { width: 320, height: 520 },
+  figjam: { width: 320, height: 520 },
+  slides: { width: 320, height: 520 },
+  buzz:   { width: 320, height: 520 },
 };
 
 /** Initialise the plugin for the current editor */

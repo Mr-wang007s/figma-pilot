@@ -7,16 +7,17 @@ import { setupWebSocket } from './relay/ws-setup.js';
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
-  // Enable CORS
-  const corsOrigins = process.env.CORS_ORIGINS
+  // Enable CORS — use `true` (reflect origin) when no restriction is set
+  const corsOrigins: boolean | string[] = process.env.CORS_ORIGINS
     ? process.env.CORS_ORIGINS.split(',').map((s) => s.trim())
-    : ['*'];
+    : true;
 
   app.enableCors({
     origin: corsOrigins,
     methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Accept', 'Mcp-Session-Id'],
     exposedHeaders: ['Mcp-Session-Id'],
+    credentials: true,
   });
 
   const port = parseInt(process.env.PORT || '3000', 10);

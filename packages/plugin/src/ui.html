@@ -2,253 +2,463 @@
 <html>
 <head>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      font-size: 12px; padding: 12px; color: var(--figma-color-text, #333);
-      background: var(--figma-color-bg, #fff);
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg-primary: #0d0f12;
+      --bg-secondary: #151920;
+      --bg-tertiary: #1a1f28;
+      --bg-elevated: #1e2430;
+      --border: #252d3a;
+      --border-subtle: #1e2530;
+      --text-primary: #e8ecf2;
+      --text-secondary: #8892a2;
+      --text-muted: #5c6678;
+      --accent: #4f8fff;
+      --accent-glow: rgba(79, 143, 255, 0.15);
+      --accent-hover: #6ba0ff;
+      --success: #34d399;
+      --success-bg: rgba(52, 211, 153, 0.08);
+      --error: #f87171;
+      --error-bg: rgba(248, 113, 113, 0.08);
+      --warning: #fbbf24;
+      --warning-bg: rgba(251, 191, 36, 0.08);
+      --cmd-blue: #60a5fa;
+      --relay-orange: #fb923c;
+      --detail-purple: #c084fc;
+      --radius: 8px;
+      --radius-sm: 5px;
     }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 12px;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Scrollable content ── */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .content::-webkit-scrollbar { width: 4px; }
+    .content::-webkit-scrollbar-track { background: transparent; }
+    .content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    .content::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 
     /* ── Header ── */
     .header {
-      display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 12px; padding-bottom: 8px;
-      border-bottom: 1px solid var(--figma-color-border, #e5e5e5);
-    }
-    .header h2 { font-size: 13px; font-weight: 600; }
-    .badge {
-      font-size: 10px; padding: 2px 6px; border-radius: 8px;
-      font-weight: 500; letter-spacing: 0.3px;
-    }
-    .badge.connected { background: #e6f7ed; color: #0fa958; }
-    .badge.disconnected { background: #fde8e8; color: #f24822; }
-    .badge.reconnecting { background: #fef3e2; color: #f5a623; animation: pulse 1s infinite; }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
-
-    /* ── Editor info ── */
-    .editor-info {
-      background: var(--figma-color-bg-secondary, #f5f5f5);
-      border-radius: 6px; padding: 8px 10px; margin-bottom: 10px;
-      font-size: 11px; color: var(--figma-color-text-secondary, #888);
-    }
-    .editor-info span { font-weight: 500; color: var(--figma-color-text, #333); }
-
-    /* ── Section headers ── */
-    .section-header {
-      font-size: 10px; font-weight: 600; text-transform: uppercase;
-      letter-spacing: 0.5px; color: var(--figma-color-text-secondary, #666);
-      margin: 12px 0 6px 0; padding-bottom: 4px;
-      border-bottom: 1px solid var(--figma-color-border, #eee);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
     }
 
-    /* ── Token display ── */
-    .token-section {
-      background: var(--figma-color-bg-secondary, #f5f5f5);
-      border-radius: 8px; padding: 10px 12px; margin-bottom: 10px;
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
-    .token-row {
-      display: flex; align-items: center; gap: 8px;
-    }
-    .token-value {
-      font-family: 'SF Mono', 'Menlo', monospace;
-      font-size: 14px; font-weight: 700; letter-spacing: 0.5px;
-      color: #18a0fb; flex: 1; user-select: all;
-    }
-    .token-value.loading {
-      color: var(--figma-color-text-secondary, #999);
-      font-size: 11px; font-weight: 400;
-    }
-    .btn-icon {
-      padding: 4px 8px; border: 1px solid var(--figma-color-border, #ddd);
-      border-radius: 4px; background: var(--figma-color-bg, #fff);
-      cursor: pointer; font-size: 12px; transition: background 0.15s;
-    }
-    .btn-icon:hover { background: var(--figma-color-bg-hover, #eee); }
-    .btn-icon:active { transform: scale(0.95); }
 
-    /* ── MCP Config ── */
-    .mcp-config {
-      background: var(--figma-color-bg-secondary, #f5f5f5);
-      border-radius: 8px; padding: 10px 12px; margin-bottom: 10px;
+    .logo {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
     }
-    .mcp-tabs {
-      display: flex; gap: 0; margin-bottom: 8px;
+
+    .header h2 {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
     }
-    .mcp-tab {
-      padding: 4px 10px; font-size: 10px; font-weight: 500;
-      border: 1px solid var(--figma-color-border, #ddd);
-      background: var(--figma-color-bg, #fff); cursor: pointer;
-      color: var(--figma-color-text-secondary, #666);
+
+    /* ── Status indicator ── */
+    .status-chip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 3px 8px 3px 6px;
+      border-radius: 20px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
     }
-    .mcp-tab:first-child { border-radius: 4px 0 0 4px; }
-    .mcp-tab:last-child { border-radius: 0 4px 4px 0; }
-    .mcp-tab.active {
-      background: #18a0fb; color: #fff; border-color: #18a0fb;
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
     }
+
+    .status-chip.connected { background: var(--success-bg); color: var(--success); }
+    .status-chip.connected .status-dot { background: var(--success); box-shadow: 0 0 6px var(--success); }
+
+    .status-chip.disconnected { background: var(--error-bg); color: var(--error); }
+    .status-chip.disconnected .status-dot { background: var(--error); }
+
+    .status-chip.reconnecting { background: var(--warning-bg); color: var(--warning); }
+    .status-chip.reconnecting .status-dot { background: var(--warning); animation: blink 1.2s infinite; }
+
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+    /* ── Connection Card ── */
+    .connect-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .connect-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-connect {
+      flex: 1;
+      padding: 8px 0;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      letter-spacing: 0.01em;
+    }
+
+    .btn-connect.connect {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-connect.connect:hover { background: var(--accent-hover); box-shadow: 0 2px 12px var(--accent-glow); }
+
+    .btn-connect.disconnect {
+      background: transparent;
+      border: 1px solid var(--error);
+      color: var(--error);
+    }
+    .btn-connect.disconnect:hover { background: var(--error-bg); }
+
+    .btn-connect:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-connect:active:not(:disabled) { transform: scale(0.98); }
+
+    .editor-tag {
+      font-size: 10px;
+      color: var(--text-muted);
+      padding: 4px 0;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .editor-tag span { color: var(--text-secondary); font-weight: 500; }
+
+    .stats-row {
+      display: flex;
+      gap: 12px;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+    .stats-row .val { color: var(--text-secondary); font-weight: 600; }
+
+    /* ── Section label ── */
+    .section-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border-subtle);
+    }
+
+    /* ── MCP Config Card ── */
+    .mcp-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .mcp-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .mcp-title {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.02em;
+    }
+
+    .btn-copy-sm {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 10px;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+    .btn-copy-sm:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-copy-sm.copied { border-color: var(--success); color: var(--success); }
+
+    .mcp-code-wrap {
+      padding: 10px 12px;
+      max-height: 140px;
+      overflow-y: auto;
+    }
+
+    .mcp-code-wrap::-webkit-scrollbar { width: 3px; }
+    .mcp-code-wrap::-webkit-scrollbar-track { background: transparent; }
+    .mcp-code-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
     .mcp-code {
-      font-family: 'SF Mono', 'Menlo', monospace; font-size: 10px;
-      background: #1e1e1e; color: #d4d4d4; border-radius: 6px;
-      padding: 10px; overflow-x: auto; white-space: pre; line-height: 1.5;
-      max-height: 120px;
+      font-family: 'JetBrains Mono', 'SF Mono', monospace;
+      font-size: 10.5px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      white-space: pre;
+      tab-size: 2;
     }
-    .mcp-copy-row {
-      display: flex; justify-content: flex-end; margin-top: 6px;
-    }
-    .btn-copy {
-      padding: 4px 10px; border: 1px solid #18a0fb; border-radius: 4px;
-      background: transparent; color: #18a0fb; cursor: pointer;
-      font-size: 10px; font-weight: 500; transition: all 0.15s;
-    }
-    .btn-copy:hover { background: #18a0fb; color: #fff; }
-    .btn-copy.copied { background: #0fa958; border-color: #0fa958; color: #fff; }
 
-    /* ── Controls ── */
-    .controls { display: flex; gap: 6px; margin-bottom: 10px; }
-    button {
-      padding: 6px 12px; border: 1px solid var(--figma-color-border, #ddd);
-      border-radius: 6px; background: var(--figma-color-bg-secondary, #f5f5f5);
-      cursor: pointer; font-size: 11px; font-weight: 500;
-      color: var(--figma-color-text, #333); transition: background 0.15s;
-    }
-    button:hover { background: var(--figma-color-bg-hover, #eee); }
-    button:disabled { opacity: 0.4; cursor: not-allowed; }
-    button.primary { background: #18a0fb; color: #fff; border-color: #18a0fb; }
-    button.primary:hover { background: #0d8de5; }
-    button.danger { color: #f24822; }
+    /* JSON syntax highlighting */
+    .json-key { color: #7dd3fc; }
+    .json-string { color: #86efac; }
+    .json-bracket { color: var(--text-muted); }
+    .json-url { color: var(--accent); font-weight: 500; }
 
-    /* ── Advanced config (collapsible) ── */
-    .advanced-toggle {
-      font-size: 10px; color: var(--figma-color-text-secondary, #888);
-      cursor: pointer; user-select: none; margin-bottom: 6px;
+    /* ── Log Section ── */
+    .log-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      flex: 1;
+      min-height: 120px;
+      display: flex;
+      flex-direction: column;
     }
-    .advanced-toggle:hover { color: var(--figma-color-text, #333); }
-    .advanced-body { display: none; }
-    .advanced-body.open { display: block; }
-    .config label {
-      display: block; font-size: 10px; font-weight: 500;
-      color: var(--figma-color-text-secondary, #666);
-      margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.5px;
-    }
-    .config input, .config select {
-      width: 100%; padding: 5px 8px;
-      border: 1px solid var(--figma-color-border, #ddd); border-radius: 4px;
-      font-size: 11px; background: var(--figma-color-bg, #fff);
-      color: var(--figma-color-text, #333); margin-bottom: 8px;
-    }
-    .config input:focus, .config select:focus { outline: none; border-color: #18a0fb; }
 
-    /* ── Stats ── */
-    .stats {
-      display: flex; gap: 12px; margin-bottom: 10px;
-      font-size: 10px; color: var(--figma-color-text-secondary, #888);
+    .log-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border-subtle);
     }
-    .stats .stat-val { font-weight: 600; color: var(--figma-color-text, #333); }
 
-    /* ── Log ── */
-    .log {
-      max-height: 180px; overflow-y: auto;
-      font-family: 'SF Mono', 'Menlo', monospace; font-size: 10px;
-      color: var(--figma-color-text-secondary, #666);
-      background: var(--figma-color-bg-secondary, #f9f9f9);
-      border-radius: 6px; padding: 8px; line-height: 1.5;
+    .log-header-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
     }
-    .log-entry { margin-bottom: 2px; word-break: break-all; }
-    .log-entry.error { color: #f24822; }
-    .log-entry.success { color: #0fa958; }
-    .log-entry.cmd { color: #18a0fb; font-weight: 600; }
-    .log-entry.detail { color: #9b59b6; padding-left: 12px; font-size: 9px; }
-    .log-entry.relay { color: #e67e22; }
-    .log-entry.forward { color: #2ecc71; padding-left: 12px; }
-    .log-entry.separator { color: #ccc; font-size: 9px; border-bottom: 1px dashed #e0e0e0; margin: 4px 0; padding-bottom: 2px; }
 
-    .hidden { display: none; }
+    .log-count {
+      font-size: 9px;
+      font-weight: 600;
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      padding: 1px 5px;
+      border-radius: 8px;
+      min-width: 18px;
+      text-align: center;
+    }
+
+    .btn-clear {
+      padding: 3px 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 9px;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+    .btn-clear:hover { border-color: var(--text-muted); color: var(--text-secondary); }
+
+    .log-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 10px;
+      font-family: 'JetBrains Mono', 'SF Mono', monospace;
+      font-size: 10px;
+      line-height: 1.55;
+    }
+
+    .log-body::-webkit-scrollbar { width: 3px; }
+    .log-body::-webkit-scrollbar-track { background: transparent; }
+    .log-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .log-empty {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: var(--text-muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 11px;
+      opacity: 0.5;
+    }
+
+    .log-entry {
+      margin-bottom: 1px;
+      word-break: break-all;
+      color: var(--text-muted);
+      padding: 1px 0;
+    }
+    .log-entry .ts { color: var(--text-muted); opacity: 0.5; margin-right: 4px; }
+
+    .log-entry.error { color: var(--error); }
+    .log-entry.success { color: var(--success); }
+    .log-entry.cmd { color: var(--cmd-blue); font-weight: 600; }
+    .log-entry.detail { color: var(--detail-purple); padding-left: 14px; font-size: 9.5px; }
+    .log-entry.relay { color: var(--relay-orange); }
+    .log-entry.forward { color: var(--success); padding-left: 14px; opacity: 0.8; }
+    .log-entry.separator {
+      color: var(--border);
+      font-size: 9px;
+      border-bottom: 1px solid var(--border-subtle);
+      margin: 3px 0;
+      padding-bottom: 3px;
+    }
+
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <!-- Header -->
-  <div class="header">
-    <h2>Design Pilot</h2>
-    <span class="badge disconnected" id="badge">Disconnected</span>
-  </div>
+  <div class="content">
+    <!-- Header -->
+    <div class="header">
+      <div class="header-left">
+        <div class="logo">D</div>
+        <h2>Design Pilot</h2>
+      </div>
+      <div class="status-chip disconnected" id="badge">
+        <div class="status-dot"></div>
+        <span id="badgeText">Disconnected</span>
+      </div>
+    </div>
 
-  <!-- Editor info -->
-  <div class="editor-info" id="editorInfo">Waiting for editor info…</div>
+    <!-- Connection Card -->
+    <div class="connect-card">
+      <div class="connect-row">
+        <button class="btn-connect connect" id="connectBtn" onclick="toggleConnection()">Connect</button>
+      </div>
+      <div class="editor-tag" id="editorInfo">Waiting for editor info…</div>
+      <div class="stats-row">
+        <div>Commands <span class="val" id="cmdCount">0</span></div>
+        <div>Errors <span class="val" id="errCount">0</span></div>
+        <div>Uptime <span class="val" id="uptime">-</span></div>
+      </div>
+    </div>
 
-  <!-- Token display (cloud mode) -->
-  <div id="tokenSection" class="token-section hidden">
-    <div class="section-header">Your Connection Code</div>
-    <div class="token-row">
-      <span class="token-value loading" id="tokenValue">Generating…</span>
-      <button class="btn-icon" id="refreshTokenBtn" onclick="refreshToken()" title="Regenerate token">🔄</button>
+    <!-- MCP Config -->
+    <div class="section-label">MCP Configuration</div>
+    <div class="mcp-card">
+      <div class="mcp-header">
+        <span class="mcp-title">Claude Desktop</span>
+        <button class="btn-copy-sm" id="copyBtn" onclick="copyConfig()">
+          <span id="copyIcon">⧉</span> Copy
+        </button>
+      </div>
+      <div class="mcp-code-wrap">
+        <div class="mcp-code" id="mcpCode"></div>
+      </div>
+    </div>
+
+    <!-- Command Log -->
+    <div class="section-label">Execution Log</div>
+    <div class="log-card">
+      <div class="log-header">
+        <div class="log-header-left">
+          <span>Log</span>
+          <span class="log-count" id="logCount">0</span>
+        </div>
+        <button class="btn-clear" onclick="clearLog()">Clear</button>
+      </div>
+      <div class="log-body" id="log">
+        <div class="log-empty" id="logEmpty">No activity yet</div>
+      </div>
     </div>
   </div>
-
-  <!-- MCP Config (cloud mode) -->
-  <div id="mcpConfigSection" class="mcp-config hidden">
-    <div class="section-header">AI Tool Configuration</div>
-    <div class="mcp-tabs">
-      <div class="mcp-tab active" onclick="switchTab('claude')" id="tabClaude">Claude / Cline</div>
-      <div class="mcp-tab" onclick="switchTab('cursor')" id="tabCursor">Cursor</div>
-    </div>
-    <div class="mcp-code" id="mcpCode">Loading…</div>
-    <div class="mcp-copy-row">
-      <button class="btn-copy" id="copyBtn" onclick="copyConfig()">📋 Copy Config</button>
-    </div>
-  </div>
-
-  <!-- Advanced config (collapsible) -->
-  <div class="advanced-toggle" onclick="toggleAdvanced()">
-    <span id="advToggleIcon">▶</span> Advanced Settings
-  </div>
-  <div class="advanced-body config" id="advancedBody">
-    <label>Mode</label>
-    <select id="modeSelect" onchange="switchMode()">
-      <option value="cloud">☁️ Cloud (recommended)</option>
-      <option value="local">💻 Local</option>
-    </select>
-    <label>Relay URL</label>
-    <input id="relayUrl" type="text" value="" placeholder="Auto-detected" />
-    <div id="localChannelRow">
-      <label>Channel ID (local mode only)</label>
-      <input id="channelId" type="text" value="default" />
-    </div>
-  </div>
-
-  <!-- Controls -->
-  <div class="controls">
-    <button class="primary" id="connectBtn" onclick="toggleConnection()">Connect</button>
-    <button id="clearBtn" onclick="clearLog()">Clear Log</button>
-  </div>
-
-  <!-- Stats -->
-  <div class="stats">
-    <div>Commands: <span class="stat-val" id="cmdCount">0</span></div>
-    <div>Errors: <span class="stat-val" id="errCount">0</span></div>
-    <div>Uptime: <span class="stat-val" id="uptime">-</span></div>
-  </div>
-
-  <!-- Log -->
-  <div class="log" id="log"></div>
 
   <script>
     /* ── Config ── */
-    const CLOUD_BASE_URL = 'https://vibe-design.up.railway.app'; // Update with actual deployment URL
-    const LOCAL_RELAY_URL = 'ws://localhost:3055';
-    const DEFAULT_CHANNEL_ID = 'default';
+    var CLOUD_BASE_URL = 'https://figma-pilot-production.up.railway.app';
+    var LOCAL_RELAY_URL = 'ws://localhost:3055';
+    var DEFAULT_CHANNEL_ID = 'default';
 
     /* ── State ── */
-    let ws = null;
-    let reconnectTimer = null;
-    let reconnectAttempt = 0;
-    let connectedAt = null;
-    let uptimeTimer = null;
-    let cmdTotal = 0;
-    let errTotal = 0;
-    let currentToken = null;
-    let currentMode = 'cloud'; // 'cloud' or 'local'
-    let currentTab = 'claude';
+    var ws = null;
+    var reconnectTimer = null;
+    var reconnectAttempt = 0;
+    var connectedAt = null;
+    var uptimeTimer = null;
+    var cmdTotal = 0;
+    var errTotal = 0;
+    var logTotal = 0;
+    var currentToken = null;
+    var currentMode = 'cloud';
 
-    const MAX_LOG = 200;
+    var MAX_LOG = 300;
+    var RECONNECT_DELAYS = [1000, 2000, 4000, 8000, 16000, 30000];
 
     /** UUID generator with fallback for non-secure contexts (Figma iframe) */
     function uuid() {
@@ -260,36 +470,53 @@
         return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
       });
     }
-    const RECONNECT_DELAYS = [1000, 2000, 4000, 8000, 16000, 30000];
 
     /* ── Logging ── */
     function log(msg, cls) {
       var el = document.getElementById('log');
+      var empty = document.getElementById('logEmpty');
+      if (empty) empty.remove();
+
       var entry = document.createElement('div');
       entry.className = 'log-entry' + (cls ? ' ' + cls : '');
-      var ts = new Date().toLocaleTimeString();
-      entry.textContent = '[' + ts + '] ' + msg;
+
+      var ts = new Date().toLocaleTimeString('en', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      entry.innerHTML = '<span class="ts">' + ts + '</span>' + escapeHtml(msg);
+
       el.appendChild(entry);
+      logTotal++;
+      document.getElementById('logCount').textContent = logTotal;
+
       while (el.children.length > MAX_LOG) el.removeChild(el.firstChild);
       el.scrollTop = el.scrollHeight;
     }
 
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
     function clearLog() {
-      document.getElementById('log').innerHTML = '';
+      var el = document.getElementById('log');
+      el.innerHTML = '<div class="log-empty" id="logEmpty">No activity yet</div>';
+      logTotal = 0;
+      document.getElementById('logCount').textContent = '0';
     }
 
     /* ── Status ── */
     function setStatus(status) {
-      var badge = document.getElementById('badge');
+      var chip = document.getElementById('badge');
+      var text = document.getElementById('badgeText');
       var btn = document.getElementById('connectBtn');
-      badge.className = 'badge ' + status;
-      badge.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+
+      chip.className = 'status-chip ' + status;
+      text.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+
       if (status === 'connected') {
         btn.textContent = 'Disconnect';
-        btn.className = 'danger';
+        btn.className = 'btn-connect disconnect';
       } else {
         btn.textContent = 'Connect';
-        btn.className = 'primary';
+        btn.className = 'btn-connect connect';
       }
       btn.disabled = (status === 'reconnecting');
     }
@@ -300,11 +527,13 @@
       uptimeTimer = setInterval(updateUptime, 1000);
       updateUptime();
     }
+
     function stopUptime() {
       if (uptimeTimer) clearInterval(uptimeTimer);
       uptimeTimer = null;
       document.getElementById('uptime').textContent = '-';
     }
+
     function updateUptime() {
       if (!connectedAt) return;
       var sec = Math.floor((Date.now() - connectedAt) / 1000);
@@ -312,68 +541,96 @@
       var s = sec % 60;
       document.getElementById('uptime').textContent = m > 0 ? m + 'm ' + s + 's' : s + 's';
     }
+
     function updateStats() {
       document.getElementById('cmdCount').textContent = cmdTotal;
       document.getElementById('errCount').textContent = errTotal;
     }
 
-    /* ── Mode switching ── */
-    function switchMode() {
-      currentMode = document.getElementById('modeSelect').value;
-      var isCloud = currentMode === 'cloud';
+    /* ── MCP Config display ── */
+    function renderMcpConfig() {
+      var baseUrl = CLOUD_BASE_URL;
+      var mcpUrl = currentToken
+        ? baseUrl + '/mcp/' + currentToken
+        : baseUrl + '/mcp/<token>';
 
-      document.getElementById('tokenSection').classList.toggle('hidden', !isCloud);
-      document.getElementById('mcpConfigSection').classList.toggle('hidden', !isCloud);
-      document.getElementById('localChannelRow').classList.toggle('hidden', isCloud);
+      var codeEl = document.getElementById('mcpCode');
 
-      if (isCloud) {
-        document.getElementById('relayUrl').placeholder = 'Cloud URL (auto)';
-        document.getElementById('relayUrl').value = '';
-        if (!currentToken) fetchToken();
-      } else {
-        document.getElementById('relayUrl').value = LOCAL_RELAY_URL;
-        document.getElementById('relayUrl').placeholder = '';
-      }
-
-      // Disconnect if currently connected
-      if (ws) disconnect();
-      log('Switched to ' + currentMode + ' mode');
+      var html = '<span class="json-bracket">{</span>\n';
+      html += '  <span class="json-key">"mcpServers"</span>: <span class="json-bracket">{</span>\n';
+      html += '    <span class="json-key">"design-pilot"</span>: <span class="json-bracket">{</span>\n';
+      html += '      <span class="json-key">"url"</span>: <span class="json-url">"' + escapeHtml(mcpUrl) + '"</span>\n';
+      html += '    <span class="json-bracket">}</span>\n';
+      html += '  <span class="json-bracket">}</span>\n';
+      html += '<span class="json-bracket">}</span>';
+      codeEl.innerHTML = html;
     }
 
-    /* ── Advanced toggle ── */
-    function toggleAdvanced() {
-      var body = document.getElementById('advancedBody');
-      var icon = document.getElementById('advToggleIcon');
-      body.classList.toggle('open');
-      icon.textContent = body.classList.contains('open') ? '▼' : '▶';
+    function getConfigText() {
+      var baseUrl = CLOUD_BASE_URL;
+      var mcpUrl = currentToken
+        ? baseUrl + '/mcp/' + currentToken
+        : baseUrl + '/mcp/<token>';
+
+      return JSON.stringify({
+        mcpServers: {
+          'design-pilot': {
+            url: mcpUrl,
+          },
+        },
+      }, null, 2);
+    }
+
+    async function copyConfig() {
+      var code = getConfigText();
+      var btn = document.getElementById('copyBtn');
+      var icon = document.getElementById('copyIcon');
+      try {
+        await navigator.clipboard.writeText(code);
+        icon.textContent = '✓';
+        btn.classList.add('copied');
+        setTimeout(function () {
+          icon.textContent = '⧉';
+          btn.classList.remove('copied');
+        }, 2000);
+      } catch (_e) {
+        // Fallback: select text
+        var range = document.createRange();
+        range.selectNodeContents(document.getElementById('mcpCode'));
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
     }
 
     /* ── Token management ── */
-    async function fetchToken() {
-      var tokenEl = document.getElementById('tokenValue');
-      tokenEl.textContent = 'Generating…';
-      tokenEl.className = 'token-value loading';
+    function getCloudBaseUrl() {
+      return CLOUD_BASE_URL;
+    }
 
-      // Check if we have a saved token
+    function getWsUrl() {
+      if (currentMode === 'local') return LOCAL_RELAY_URL;
+      var baseUrl = getCloudBaseUrl();
+      var wsBase = baseUrl.replace(/^https:\/\//, 'wss://').replace(/^http:\/\//, 'ws://');
+      return wsBase + '/ws/' + (currentToken || '');
+    }
+
+    async function fetchToken() {
+      // Check saved token first
       var savedToken = null;
       try { savedToken = localStorage.getItem('vibe-design-token'); } catch (_e) {}
 
       if (savedToken) {
-        // Validate existing token
         try {
           var baseUrl = getCloudBaseUrl();
           var resp = await fetch(baseUrl + '/api/token/' + savedToken);
           if (resp.ok) {
             currentToken = savedToken;
-            tokenEl.textContent = currentToken;
-            tokenEl.className = 'token-value';
-            updateMcpConfig();
+            renderMcpConfig();
             log('Token restored: ' + currentToken.substring(0, 10) + '…', 'success');
             return;
           }
-        } catch (_e) {
-          // Token invalid or server unreachable, generate new one
-        }
+        } catch (_e) { /* fallthrough */ }
       }
 
       // Generate new token
@@ -384,124 +641,33 @@
         var data = await resp.json();
         currentToken = data.token;
         try { localStorage.setItem('vibe-design-token', currentToken); } catch (_e) {}
-        tokenEl.textContent = currentToken;
-        tokenEl.className = 'token-value';
-        updateMcpConfig();
+        renderMcpConfig();
         log('Token generated: ' + currentToken.substring(0, 10) + '…', 'success');
       } catch (err) {
-        tokenEl.textContent = 'Failed to get token';
-        tokenEl.className = 'token-value loading';
         log('Failed to fetch token: ' + err.message, 'error');
         errTotal++; updateStats();
-      }
-    }
-
-    async function refreshToken() {
-      // Revoke old token
-      if (currentToken) {
-        try {
-          var baseUrl = getCloudBaseUrl();
-          await fetch(baseUrl + '/api/token/' + currentToken, { method: 'DELETE' });
-        } catch (_e) {}
-      }
-      try { localStorage.removeItem('vibe-design-token'); } catch (_e) {}
-      currentToken = null;
-      if (ws) disconnect();
-      await fetchToken();
-    }
-
-    function getCloudBaseUrl() {
-      var custom = document.getElementById('relayUrl').value.trim();
-      if (custom) {
-        // Convert ws:// to http:// for REST calls
-        return custom.replace(/^wss?:\/\//, 'https://').replace(/\/ws\/?$/, '');
-      }
-      return CLOUD_BASE_URL;
-    }
-
-    function getWsUrl() {
-      if (currentMode === 'local') {
-        return document.getElementById('relayUrl').value.trim() || LOCAL_RELAY_URL;
-      }
-      // Cloud mode: wss://host/ws/token
-      var baseUrl = getCloudBaseUrl();
-      var wsBase = baseUrl.replace(/^https:\/\//, 'wss://').replace(/^http:\/\//, 'ws://');
-      return wsBase + '/ws/' + (currentToken || '');
-    }
-
-    /* ── MCP Config display ── */
-    function updateMcpConfig() {
-      if (!currentToken) return;
-      var baseUrl = getCloudBaseUrl();
-      var mcpUrl = baseUrl + '/mcp/' + currentToken;
-
-      var code;
-      if (currentTab === 'claude') {
-        code = JSON.stringify({
-          mcpServers: {
-            'vibe-design': {
-              url: mcpUrl,
-            },
-          },
-        }, null, 2);
-      } else {
-        code = mcpUrl;
-      }
-      document.getElementById('mcpCode').textContent = code;
-    }
-
-    function switchTab(tab) {
-      currentTab = tab;
-      document.getElementById('tabClaude').className = 'mcp-tab' + (tab === 'claude' ? ' active' : '');
-      document.getElementById('tabCursor').className = 'mcp-tab' + (tab === 'cursor' ? ' active' : '');
-      updateMcpConfig();
-    }
-
-    async function copyConfig() {
-      var code = document.getElementById('mcpCode').textContent;
-      var btn = document.getElementById('copyBtn');
-      try {
-        await navigator.clipboard.writeText(code);
-        btn.textContent = '✓ Copied!';
-        btn.className = 'btn-copy copied';
-        setTimeout(function () {
-          btn.textContent = '📋 Copy Config';
-          btn.className = 'btn-copy';
-        }, 2000);
-      } catch (_e) {
-        // Fallback: select text
-        var range = document.createRange();
-        range.selectNodeContents(document.getElementById('mcpCode'));
-        var sel = window.getSelection();
-        sel.removeAllRanges();
-        sel.addRange(range);
-        btn.textContent = 'Select & Ctrl+C';
-        setTimeout(function () { btn.textContent = '📋 Copy Config'; btn.className = 'btn-copy'; }, 3000);
+        renderMcpConfig();
       }
     }
 
     /* ── Connection ── */
     function connect() {
-      var url;
-      if (currentMode === 'cloud') {
-        if (!currentToken) {
-          log('No token available. Click refresh to generate.', 'error');
-          return;
-        }
-        url = getWsUrl();
-      } else {
-        url = document.getElementById('relayUrl').value.trim() || LOCAL_RELAY_URL;
+      if (currentMode === 'cloud' && !currentToken) {
+        log('No token available, fetching…');
+        fetchToken().then(function () {
+          if (currentToken) connect();
+        });
+        return;
       }
 
+      var url = getWsUrl();
       if (!url) { log('Relay URL is empty', 'error'); return; }
 
-      log('Connecting to ' + url + '…');
+      log('Connecting to ' + url.replace(/fp_\w+/, 'fp_***') + '…');
       setStatus('reconnecting');
 
-      try {
-        ws = new WebSocket(url);
-      } catch (e) {
-        log('Failed to create WebSocket: ' + e.message, 'error');
+      try { ws = new WebSocket(url); } catch (e) {
+        log('WebSocket creation failed: ' + e.message, 'error');
         setStatus('disconnected');
         return;
       }
@@ -513,69 +679,57 @@
         startUptime();
 
         if (currentMode === 'local') {
-          // Join channel as plugin (local mode only)
-          var channelId = document.getElementById('channelId').value.trim() || DEFAULT_CHANNEL_ID;
+          var channelId = DEFAULT_CHANNEL_ID;
           try {
-            var joinMsg = JSON.stringify({
-              id: uuid(),
-              type: 'CHANNEL',
-              channelId: channelId,
-              timestamp: Date.now(),
-              action: 'join',
-              role: 'plugin',
-            });
-            ws.send(joinMsg);
+            ws.send(JSON.stringify({
+              id: uuid(), type: 'CHANNEL', channelId: channelId,
+              timestamp: Date.now(), action: 'join', role: 'plugin',
+            }));
             log('Joined channel: ' + channelId, 'success');
           } catch (joinErr) {
-            log('Failed to join channel: ' + (joinErr.message || joinErr), 'error');
+            log('Failed to join channel: ' + joinErr.message, 'error');
             errTotal++; updateStats();
           }
         }
-        // Cloud mode: channel join is implicit via the token in the URL
 
-        // Request editor info from code.ts
         parent.postMessage({ pluginMessage: { type: 'get-editor-info' } }, '*');
       };
 
       ws.onmessage = function (event) {
         var msg;
         try { msg = JSON.parse(event.data); } catch (_e) {
-          log('Failed to parse: ' + event.data.slice(0, 100), 'error');
+          log('Parse error: ' + event.data.slice(0, 80), 'error');
           return;
         }
 
         if (msg.type === 'COMMAND') {
-          cmdTotal++;
-          updateStats();
+          cmdTotal++; updateStats();
           var cmdId = (msg.id || '').slice(0, 8);
           log('━━━ COMMAND #' + cmdTotal + ' ━━━', 'separator');
-          log('← CMD: ' + msg.command + '  [id:' + cmdId + ']', 'cmd');
+          log('← ' + msg.command + '  [' + cmdId + ']', 'cmd');
 
           if (msg.params) {
             var paramKeys = Object.keys(msg.params);
             var paramSummary = paramKeys.map(function (k) {
               var v = msg.params[k];
-              var vs = typeof v === 'string' ? (v.length > 80 ? v.slice(0, 80) + '…' : v) : JSON.stringify(v);
+              var vs = typeof v === 'string' ? (v.length > 60 ? v.slice(0, 60) + '…' : v) : JSON.stringify(v);
               return k + '=' + vs;
             }).join(', ');
-            log('  params: ' + (paramSummary || '(none)'), 'detail');
+            if (paramSummary) log('params: ' + paramSummary, 'detail');
           }
 
           if (!window._cmdTimers) window._cmdTimers = {};
           window._cmdTimers[msg.id] = Date.now();
 
-          log('  ➜ Forwarding to code.ts…', 'forward');
+          log('→ Forwarding to handler…', 'forward');
           parent.postMessage({ pluginMessage: { type: 'ws-message', data: msg } }, '*');
         } else if (msg.type === 'CHANNEL') {
-          var action = msg.action || '';
           var success = msg.data?.success;
-          log('📡 Channel ' + action + (success ? ' ✓' : success === false ? ' ✗' : ''), success === false ? 'error' : 'relay');
+          log('Channel ' + (msg.action || '') + (success ? ' ✓' : success === false ? ' ✗' : ''), success === false ? 'error' : 'relay');
         } else if (msg.type === 'HEARTBEAT') {
           ws.send(JSON.stringify({
-            id: uuid(),
-            type: 'HEARTBEAT',
-            channelId: msg.channelId || '',
-            timestamp: Date.now(),
+            id: uuid(), type: 'HEARTBEAT',
+            channelId: msg.channelId || '', timestamp: Date.now(),
           }));
         }
       };
@@ -589,8 +743,7 @@
       };
 
       ws.onerror = function () {
-        errTotal++;
-        updateStats();
+        errTotal++; updateStats();
         log('Connection error', 'error');
       };
     }
@@ -639,8 +792,6 @@
 
         if (!ok) { errTotal++; updateStats(); }
 
-        log('  ← code.ts returned' + elapsed, 'forward');
-
         if (ok && respData.data) {
           var data = respData.data;
           var summary = '';
@@ -650,15 +801,15 @@
             summary = 'editor=' + (data.editorType || '?') + ' file="' + (data.fileName || '?') + '"';
           } else {
             var keys = Object.keys(data);
-            summary = keys.slice(0, 5).join(', ') + (keys.length > 5 ? '… (' + keys.length + ' keys)' : '');
+            summary = keys.slice(0, 4).join(', ') + (keys.length > 4 ? '… +' + (keys.length - 4) : '');
           }
-          if (summary) log('  result: ' + summary, 'detail');
+          if (summary) log('result: ' + summary, 'detail');
         } else if (!ok && respData.error) {
-          log('  error: [' + (respData.error.code || '?') + '] ' + (respData.error.message || ''), 'error');
+          log('error: [' + (respData.error.code || '?') + '] ' + (respData.error.message || ''), 'error');
         }
 
         ws.send(JSON.stringify(respData));
-        log('→ RESP [id:' + reqId + '] ' + (ok ? '✓' : '✗') + elapsed, ok ? 'success' : 'error');
+        log('→ RESP [' + reqId + '] ' + (ok ? '✓' : '✗') + elapsed, ok ? 'success' : 'error');
         return;
       }
 
@@ -672,23 +823,25 @@
 
       if (msg.type === 'log') {
         var levelClass = msg.level === 'error' ? 'error' : msg.level === 'success' ? 'success' : 'forward';
-        log('  🔧 ' + msg.message, levelClass);
+        log(msg.message, levelClass);
         return;
       }
 
       if (msg.type === 'editor-info' && msg.data) {
         var d = msg.data;
-        document.getElementById('editorInfo').innerHTML =
-          'Editor: <span>' + d.editorType + '</span> · File: <span>' + d.fileName + '</span> · Page: <span>' + d.currentPage + '</span>';
+        var infoEl = document.getElementById('editorInfo');
+        infoEl.innerHTML = '🖊 <span>' + d.editorType + '</span> · ' + d.fileName + ' · ' + d.currentPage;
         return;
       }
     };
 
     /* ── Init ── */
     (function init() {
-      // Default to cloud mode
-      switchMode();
-      // Auto-connect will happen after token is fetched
+      renderMcpConfig();
+      fetchToken().then(function () {
+        // Auto-connect after token is ready
+        if (currentToken) connect();
+      });
     })();
   </script>
 </body>
