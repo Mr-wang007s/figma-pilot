@@ -9,19 +9,27 @@ COPY turbo.json ./
 
 # Copy only packages/apps needed for cloud build
 COPY packages/shared/package.json packages/shared/
+COPY packages/shared/tsup.config.ts packages/shared/
 COPY packages/mcp-server/package.json packages/mcp-server/
+COPY packages/mcp-server/tsup.config.ts packages/mcp-server/
 COPY apps/cloud/package.json apps/cloud/
 
-# Install dependencies
+# Install all dependencies (including devDependencies for build)
 RUN npm ci --legacy-peer-deps
 
 # Copy source code
-COPY packages/shared/ packages/shared/
-COPY packages/mcp-server/ packages/mcp-server/
-COPY apps/cloud/ apps/cloud/
+COPY packages/shared/src/ packages/shared/src/
+COPY packages/shared/tsconfig.json packages/shared/
+COPY packages/mcp-server/src/ packages/mcp-server/src/
+COPY packages/mcp-server/tsconfig.json packages/mcp-server/
+COPY apps/cloud/src/ apps/cloud/src/
+COPY apps/cloud/tsconfig.json apps/cloud/
 
-# Build: shared → mcp-server → cloud
-RUN npx turbo build --filter=@vibe-design/cloud-app
+# Build in dependency order: shared → mcp-server → cloud
+# Use individual npm scripts to avoid turbo platform binary issues in slim containers
+RUN npm run build --workspace=packages/shared && \
+    npm run build --workspace=packages/mcp-server && \
+    npm run build --workspace=apps/cloud
 
 # Runner stage
 FROM node:20-slim AS runner
@@ -31,9 +39,10 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
 
-# Copy built artifacts
+# Copy workspace config for npm workspaces
 COPY --from=builder /app/package.json /app/package-lock.json ./
-COPY --from=builder /app/turbo.json ./
+
+# Copy built packages
 COPY --from=builder /app/packages/shared/package.json packages/shared/
 COPY --from=builder /app/packages/shared/dist/ packages/shared/dist/
 COPY --from=builder /app/packages/mcp-server/package.json packages/mcp-server/
