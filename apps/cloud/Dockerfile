@@ -15,7 +15,11 @@ COPY packages/mcp-server/tsup.config.ts packages/mcp-server/
 COPY apps/cloud/package.json apps/cloud/
 
 # Install all dependencies (including devDependencies for build)
-RUN npm ci --legacy-peer-deps
+# Use --legacy-peer-deps for compat; force install esbuild to ensure
+# the correct platform-specific binary is available (package-lock.json
+# generated on macOS may not include linux-x64 optional deps).
+RUN npm ci --legacy-peer-deps && \
+    npm install --no-save esbuild@0.27.3
 
 # Copy source code
 COPY packages/shared/src/ packages/shared/src/
