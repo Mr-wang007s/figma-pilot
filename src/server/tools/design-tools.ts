@@ -159,6 +159,7 @@ Examples:
 icon=I("parentId",{type:"svg",svg:'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/></svg>',name:"Icon"})
 \`\`\`
 
+
 ### Copy (C)
 
 Definition: copiedNodeId=C(path: string, parent: string, copyNodeData: Schema.Child & { positionPadding?: number; positionDirection?: string })

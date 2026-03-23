@@ -1,22 +1,22 @@
-# Design: Refactor MCP Tools �?Align with Pencil
+# Design: Refactor MCP Tools — Align with Pencil
 
 ## Architecture Overview
 
-本次重构只涉�?**MCP Server Tool 定义�?*，不改变三层中继架构�?
+本次重构只涉及 **MCP Server Tool 定义层**，不改变三层中继架构：
 
 ```
-AI Client ──stdio──�?MCP Server ──ws──�?Relay ──ws──�?Figma Plugin
-                     �?                                   �?
-                     �?只改这里                            �?不改
-                     �?(tool defs + descriptions)         �?(handlers)
+AI Client ──stdio──► MCP Server ──ws──► Relay ──ws──► Figma Plugin
+                     ▲                                    ▲
+                     │ 只改这里                            │ 不改
+                     │ (tool defs + descriptions)         │ (handlers)
 ```
 
-### 影响的文�?
+### 影响的文件
 
 | 文件 | 变更类型 | 说明 |
 |------|---------|------|
-| `src/server/tools/index.ts` | **重写** | 所�?14 �?tool 定义�?description �?schema |
-| `src/shared/types.ts` | **更新** | CommandType 枚举新增/重命�?4 个�?|
+| `src/server/tools/index.ts` | **重写** | 所有 14 个 tool 定义的 description 和 schema |
+| `src/shared/types.ts` | **更新** | CommandType 枚举新增/重命名 4 个值 |
 | `src/server/index.ts` | **新增** | 添加 server instructions |
 | `src/server/tools/define-tool.ts` | **微调** | ToolDefinition 接口可能需要适配 |
 | `src/plugin/handlers/index.ts` | **不变** | handler 注册不变，通过 CommandType 映射 |
@@ -25,52 +25,52 @@ AI Client ──stdio──�?MCP Server ──ws──�?Relay ──ws──�
 
 ### 1. Tool Description 对齐策略
 
-**原则�?:1 复用 Pencil description，但做以下适配�?*
+**原则：1:1 复用 Pencil description，但做以下适配：**
 
-- 将所�?`.pen file` 替换�?`Figma file` �?`the current document`
-- 移除所�?`filePath` 参数相关的描�?
-- �?Pencil 特有术语替换�?Figma 术语（如 `reusable: true` �?`COMPONENT`�?
-- 保留所有使用示例和最佳实践指�?
+- 将所有 `.pen file` 替换为 `Figma file` 或 `the current document`
+- 移除所有 `filePath` 参数相关的描述
+- 将 Pencil 特有术语替换为 Figma 术语（如 `reusable: true` → `COMPONENT`）
+- 保留所有使用示例和最佳实践指南
 
 #### batch_design description 适配示例
 
-Pencil 原文�?00+ 行完�?DSL 文档）→ 直接复用，只改：
-- "in a .pen file" �?"in the current document"
+Pencil 原文（300+ 行完整 DSL 文档）→ 直接复用，只改：
+- "in a .pen file" → "in the current document"
 - 移除 `filePath` 参数
 - G() 操作改为 IMG() 操作（figma-pilot 的图片设置语义）
 
-### 2. Tool 重命名方�?
+### 2. Tool 重命名方案
 
 | 旧名 | 新名 | CommandType 变更 |
 |------|------|-----------------|
-| `find_empty_space` | `find_empty_space_on_canvas` | `FIND_EMPTY_SPACE` �?`FIND_EMPTY_SPACE_ON_CANVAS` |
-| `search_unique_properties` | `search_all_unique_properties` | `SEARCH_UNIQUE_PROPERTIES` �?`SEARCH_ALL_UNIQUE_PROPERTIES` |
-| `replace_matching_properties` | `replace_all_matching_properties` | `REPLACE_MATCHING_PROPERTIES` �?`REPLACE_ALL_MATCHING_PROPERTIES` |
-| `export_node` | `export_nodes` | `EXPORT_NODE` �?`EXPORT_NODES` |
+| `find_empty_space` | `find_empty_space_on_canvas` | `FIND_EMPTY_SPACE` → `FIND_EMPTY_SPACE_ON_CANVAS` |
+| `search_unique_properties` | `search_all_unique_properties` | `SEARCH_UNIQUE_PROPERTIES` → `SEARCH_ALL_UNIQUE_PROPERTIES` |
+| `replace_matching_properties` | `replace_all_matching_properties` | `REPLACE_MATCHING_PROPERTIES` → `REPLACE_ALL_MATCHING_PROPERTIES` |
+| `export_node` | `export_nodes` | `EXPORT_NODE` → `EXPORT_NODES` |
 
-**Plugin handler 兼容策略**：在 `registerHandler` 时同时注册旧命名，保�?plugin 侧无需改动�?
+**Plugin handler 兼容策略**：在 `registerHandler` 时同时注册旧命名，保证 plugin 侧无需改动：
 
 ```typescript
 // src/shared/types.ts
 export enum CommandType {
-  // ...保留旧值作为映射目�?
+  // ...保留旧值作为映射目标
   FIND_EMPTY_SPACE_ON_CANVAS = 'FIND_EMPTY_SPACE', // 值不变，只改枚举键名
-  // 或�?plugin 端也同步更新
+  // 或者 plugin 端也同步更新
 }
 ```
 
-**推荐方案**：直接改 CommandType 枚举�?**键名** �?**�?*，同时更�?plugin 端的 handler 注册。这样保持代码一致性，避免混乱�?
+**推荐方案**：直接改 CommandType 枚举的 **键名** 和 **值**，同时更新 plugin 端的 handler 注册。这样保持代码一致性，避免混乱。
 
 ### 3. Schema 重构详细设计
 
-#### 3.1 `batch_get` �?增加参数
+#### 3.1 `batch_get` — 增加参数
 
 ```typescript
 // 新增参数
 includePathGeometry: z.boolean().optional()
   .describe('By default the `geometry` property of `path` nodes is replaced with "...". Pass true for full geometry data.'),
 
-// patterns schema 扩展（增�?reusable 字段�?
+// patterns schema 扩展（增加 reusable 字段）
 patterns: z.array(z.object({
   type: z.string().optional().describe('Node type filter'),
   name: z.string().optional().describe('Name regex pattern'),
@@ -80,23 +80,23 @@ patterns: z.array(z.object({
 })).optional(),
 ```
 
-#### 3.2 `snapshot_layout` �?增加参数
+#### 3.2 `snapshot_layout` — 增加参数
 
 ```typescript
 schema: {
   nodeId: z.string().optional().describe('Only return layout in this node subtree. If omitted, returns layout of the whole document.'),
-  // 重命名：nodeId �?parentId (�?Pencil 对齐)
-  // 实际实现：保�?nodeId 传给 plugin，但 MCP schema �?parentId
+  // 重命名：nodeId → parentId (与 Pencil 对齐)
+  // 实际实现：保持 nodeId 传给 plugin，但 MCP schema 用 parentId
   parentId: z.string().optional().describe('Only return the layout rectangles in this node subtree.'),
   maxDepth: z.number().optional().describe('Limit how deep to descend in the node tree.'),
   problemsOnly: z.boolean().optional().default(false).describe('Only return nodes with layout problems.'),
 },
 ```
 
-#### 3.3 `export_nodes` �?完整重构
+#### 3.3 `export_nodes` — 完整重构
 
 ```typescript
-// 从单节点导出 �?批量导出
+// 从单节点导出 → 批量导出
 {
   name: 'export_nodes',
   description: `Export nodes to image files in PNG/JPEG/WEBP/PDF formats.
@@ -115,10 +115,10 @@ schema: {
 }
 ```
 
-#### 3.4 `set_variables` �?重构�?Pencil 格式
+#### 3.4 `set_variables` — 重构为 Pencil 格式
 
 ```typescript
-// �?operations 数组 �?variables object + replace boolean
+// 从 operations 数组 → variables object + replace boolean
 {
   name: 'set_variables',
   description: `Update the variables and themes defined in the current document.
@@ -132,7 +132,7 @@ schema: {
 }
 ```
 
-#### 3.5 `get_editor_state` �?增加参数
+#### 3.5 `get_editor_state` — 增加参数
 
 ```typescript
 {
@@ -146,7 +146,7 @@ schema: {
 }
 ```
 
-#### 3.6 `find_empty_space_on_canvas` �?参数调整
+#### 3.6 `find_empty_space_on_canvas` — 参数调整
 
 ```typescript
 {
@@ -155,34 +155,34 @@ schema: {
     direction: z.enum(['top', 'right', 'bottom', 'left']).describe('Direction to search'),
     width: z.number().describe('Required width'),
     height: z.number().describe('Required height'),
-    padding: z.number().describe('Min padding from other nodes'), // Pencil: required, �?default
+    padding: z.number().describe('Min padding from other nodes'), // Pencil: required, 无 default
     nodeId: z.string().optional().describe('Search relative to this node'),
   },
   command: CommandType.FIND_EMPTY_SPACE_ON_CANVAS,
 }
 ```
 
-#### 3.7 `search_all_unique_properties` �?参数重命�?
+#### 3.7 `search_all_unique_properties` — 参数重命名
 
 ```typescript
 {
   name: 'search_all_unique_properties',
   schema: {
-    parents: z.array(z.string()).describe('IDs of all parent nodes to search'),  // parentIds �?parents
+    parents: z.array(z.string()).describe('IDs of all parent nodes to search'),  // parentIds → parents
     properties: z.array(z.enum([...])).describe('List of properties to search for'),
   },
   command: CommandType.SEARCH_ALL_UNIQUE_PROPERTIES,
 }
 ```
 
-#### 3.8 `replace_all_matching_properties` �?参数重命�?+ schema 对齐
+#### 3.8 `replace_all_matching_properties` — 参数重命名 + schema 对齐
 
 ```typescript
 {
   name: 'replace_all_matching_properties',
   schema: {
-    parents: z.array(z.string()).describe('IDs of all parent nodes to search'),  // parentIds �?parents
-    properties: z.object({  // �?z.record �?显式定义每个属性的 from/to schema
+    parents: z.array(z.string()).describe('IDs of all parent nodes to search'),  // parentIds → parents
+    properties: z.object({  // 从 z.record → 显式定义每个属性的 from/to schema
       fillColor: z.array(z.object({ from: z.string(), to: z.string() })).optional(),
       textColor: z.array(z.object({ from: z.string(), to: z.string() })).optional(),
       strokeColor: z.array(z.object({ from: z.string(), to: z.string() })).optional(),
@@ -195,13 +195,13 @@ schema: {
 
 ### 4. Server Instructions
 
-�?`src/server/index.ts` �?McpServer 构造函数中添加 instructions�?
+在 `src/server/index.ts` 的 McpServer 构造函数中添加 instructions：
 
 ```typescript
 const mcpServer = new McpServer({
-  name: 'vibe-design',
+  name: 'figma-pilot',
   version: VERSION,
-  instructions: `The vibe-design MCP server provides tools for reading and writing to Figma designs...
+  instructions: `The figma-pilot MCP server provides tools for reading and writing to Figma designs...
   
 Available tools:
 - "get_editor_state()": Start with this tool to understand the current Figma file...
@@ -213,13 +213,13 @@ Available tools:
 
 ### 5. define-tool.ts Handler 适配
 
-当前 handler 直接�?`params` 透传�?plugin�?
+当前 handler 直接将 `params` 透传给 plugin：
 
 ```typescript
 const result = await transport.sendCommand(tool.command, params, tool.timeout);
 ```
 
-对于参数重命名（�?`parents` �?`parentIds`），需要在 handler 层做映射�?
+对于参数重命名（如 `parents` → `parentIds`），需要在 handler 层做映射：
 
 ```typescript
 export interface ToolDefinition<T extends ZodRawShape> {
@@ -239,10 +239,10 @@ const transformedParams = tool.transformParams ? tool.transformParams(params) : 
 const result = await transport.sendCommand(tool.command, transformedParams, tool.timeout);
 ```
 
-这样 MCP 层的参数名可以与 Pencil 对齐，�?plugin 端不需要改动�?
+这样 MCP 层的参数名可以与 Pencil 对齐，而 plugin 端不需要改动。
 
 ### 6. 向后兼容
 
-- **MCP 工具名变�?* �?breaking change，但当前版本 `0.1.0`，尚未对外发布，不需要向后兼�?
-- **CommandType �?* 需同步更新 plugin 端注册代�?
+- **MCP 工具名变更** 是 breaking change，但当前版本 `0.1.0`，尚未对外发布，不需要向后兼容
+- **CommandType 值** 需同步更新 plugin 端注册代码
 - 如果需要临时兼容，可在 plugin 端同时注册旧名和新名
