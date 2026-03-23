@@ -24,26 +24,26 @@ export function ActivityLog({ entries, onClear }: ActivityLogProps) {
 
   return (
     <section
-      className="relative flex min-h-[120px] flex-1 flex-col overflow-hidden rounded-xl border border-subtle bg-surface-1 transition-colors duration-200 hover:border-muted animate-slide-up"
+      className="relative flex min-h-[160px] flex-1 flex-col overflow-hidden rounded-xl border border-subtle bg-surface-1 transition-colors duration-200 hover:border-muted animate-slide-up"
       style={{ animationDelay: '0.15s' }}
     >
       {/* Gradient top border */}
       <div className="absolute inset-x-0 top-0 z-10 h-px bg-gradient-to-r from-transparent via-blue-500/10 to-transparent" />
 
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-zinc-800/40 px-3.5 py-2.5">
-        <div className="flex items-center gap-1.5">
-          <ScrollText size={12} className="text-zinc-600" />
-          <span className="text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
+      <div className="flex items-center justify-between border-b border-zinc-800/40 px-3 py-1.5">
+        <div className="flex items-center gap-1">
+          <ScrollText size={10} className="text-zinc-600" />
+          <span className="text-[9px] font-semibold uppercase tracking-widest text-zinc-500">
             Activity
           </span>
-          <span className="min-w-[18px] rounded-full bg-surface-3 px-1.5 py-px text-center font-mono text-[9px] font-bold leading-snug text-zinc-500">
+          <span className="min-w-[16px] rounded-full bg-surface-3 px-1 py-px text-center font-mono text-[8px] font-bold leading-snug text-zinc-500">
             {entries.length}
           </span>
         </div>
         <button
           onClick={onClear}
-          className="rounded border border-subtle px-2.5 py-0.5 text-[9px] font-medium text-zinc-500 transition-all duration-150 hover:border-zinc-600 hover:text-zinc-400"
+          className="rounded border border-subtle px-2 py-0.5 text-[9px] font-medium text-zinc-500 transition-all duration-150 hover:border-zinc-600 hover:text-zinc-400"
         >
           Clear
         </button>
@@ -52,7 +52,7 @@ export function ActivityLog({ entries, onClear }: ActivityLogProps) {
       {/* Log body */}
       <div
         ref={logRef}
-        className="flex-1 overflow-y-auto px-3 py-2 font-mono text-[10px] leading-relaxed"
+        className="custom-scroll flex-1 overflow-y-auto px-3 py-2 font-mono text-[10px] leading-relaxed"
       >
         {isEmpty ? (
           <div className="flex h-full min-h-[80px] flex-col items-center justify-center gap-1.5 text-zinc-700">

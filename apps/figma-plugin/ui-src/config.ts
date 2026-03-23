@@ -23,12 +23,6 @@ export const ENV_CONFIG: Record<string, EnvConfigItem> = {
     mode: 'cloud',
     label: 'Production',
   },
-  development: {
-    baseUrl: 'https://figma-pilot-development.up.railway.app',
-    wsUrl: null,
-    mode: 'cloud',
-    label: 'Development',
-  },
 };
 
 export const DEFAULT_CHANNEL_ID = 'default';

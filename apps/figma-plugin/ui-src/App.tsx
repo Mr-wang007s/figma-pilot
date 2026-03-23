@@ -1,6 +1,6 @@
 import { usePluginStore } from './hooks/use-plugin-store';
 import { Header } from './components/Header';
-import { EnvSelector } from './components/EnvSelector';
+import { DevToolbar } from './components/DevToolbar';
 import { ConnectionCard } from './components/ConnectionCard';
 import { McpConfigCard } from './components/McpConfigCard';
 import { ActivityLog } from './components/ActivityLog';
@@ -14,20 +14,20 @@ export default function App() {
     clearLog,
     toggleConnection,
     copyConfig,
-    switchEnv,
+    setCustomUrl,
   } = usePluginStore();
 
   return (
     <div className="relative flex flex-1 flex-col overflow-hidden">
       <AmbientGlow status={state.status} />
 
-      <div className="relative z-10 flex flex-1 flex-col gap-2.5 overflow-y-auto p-3.5">
+      <div className="relative z-10 flex flex-1 flex-col gap-2 overflow-y-auto p-3">
         <Header status={state.status} />
 
         {state.isDevMode && (
-          <EnvSelector
-            currentEnv={state.currentEnv}
-            onSwitch={switchEnv}
+          <DevToolbar
+            currentUrl={state.cloudBaseUrl}
+            onApply={setCustomUrl}
           />
         )}
 

@@ -1,6 +1,9 @@
 import { useReducer, useCallback, useRef, useEffect } from 'react';
 import { ENV_CONFIG, MAX_LOG, MAX_RECONNECT, RECONNECT_DELAYS } from '../config';
 
+/* ── Build-time dev mode flag (injected by Vite define) ── */
+declare const __DEV_MODE__: boolean;
+
 /* ── Types ── */
 export type ConnectionStatus = 'connected' | 'disconnected' | 'reconnecting';
 
@@ -35,7 +38,6 @@ interface PluginState {
 type Action =
   | { type: 'SET_STATUS'; payload: ConnectionStatus }
   | { type: 'SET_ENV'; payload: string }
-  | { type: 'SET_DEV_MODE'; payload: boolean }
   | { type: 'ADD_LOG'; payload: LogEntry }
   | { type: 'CLEAR_LOG' }
   | { type: 'SET_EDITOR_INFO'; payload: EditorInfo }
@@ -50,7 +52,7 @@ type Action =
 const initialState: PluginState = {
   status: 'disconnected',
   currentEnv: 'production',
-  isDevMode: false,
+  isDevMode: __DEV_MODE__,
   cmdTotal: 0,
   errTotal: 0,
   logEntries: [],
@@ -70,8 +72,6 @@ function reducer(state: PluginState, action: Action): PluginState {
       return { ...state, status: action.payload };
     case 'SET_ENV':
       return { ...state, currentEnv: action.payload };
-    case 'SET_DEV_MODE':
-      return { ...state, isDevMode: action.payload };
     case 'ADD_LOG': {
       const entries = [...state.logEntries, action.payload];
       if (entries.length > MAX_LOG) return { ...state, logEntries: entries.slice(-MAX_LOG) };
@@ -332,7 +332,7 @@ export function usePluginStore() {
 
     // Build WS URL: derive from baseUrl + /ws/:token (unified for all modes)
     const wsBase = s.cloudBaseUrl.replace(/^https:\/\//, 'wss://').replace(/^http:\/\//, 'ws://');
-    const url = envCfg.wsUrl || `${wsBase}/ws/${s.currentToken}`;
+    const url = envCfg?.wsUrl || `${wsBase}/ws/${s.currentToken}`;
 
     log(`Connecting to ${url.replace(/figma_\w+/, 'figma_***')}…`);
     dispatch({ type: 'SET_STATUS', payload: 'reconnecting' });
@@ -574,6 +574,57 @@ export function usePluginStore() {
     });
   }, [disconnect, fetchToken, log]);
 
+  /* ── Custom URL (dev mode) ── */
+  const setCustomUrl = useCallback((url: string) => {
+    // Validate URL format
+    if (!/^https?:\/\//i.test(url)) {
+      log('Invalid URL — must start with http:// or https://', 'error');
+      return;
+    }
+
+    // Normalise: strip trailing slash
+    const normalised = url.replace(/\/+$/, '');
+
+    // Check if this matches a known preset
+    const matchedEnv = Object.entries(ENV_CONFIG).find(
+      ([, cfg]) => cfg.baseUrl === normalised,
+    );
+
+    if (matchedEnv) {
+      // Delegate to switchEnv for preset URLs
+      switchEnv(matchedEnv[0]);
+      try { localStorage.removeItem('vibe-design-custom-url'); } catch (_e) { /* ignore */ }
+      return;
+    }
+
+    // Custom URL flow
+    const wasConnected = wsRef.current && wsRef.current.readyState === WebSocket.OPEN;
+    if (wasConnected) disconnect();
+
+    dispatch({ type: 'SET_ENV', payload: 'custom' });
+    dispatch({ type: 'SET_CLOUD_URL', payload: normalised });
+    dispatch({ type: 'SET_TOKEN', payload: null });
+
+    stateRef.current = {
+      ...stateRef.current,
+      currentEnv: 'custom',
+      cloudBaseUrl: normalised,
+      currentToken: null,
+    };
+
+    // Persist custom URL for recovery
+    try {
+      localStorage.setItem('vibe-design-custom-url', normalised);
+      localStorage.setItem('vibe-design-env', 'custom');
+    } catch (_e) { /* ignore */ }
+
+    log(`Switched to custom URL: ${normalised}`, 'success');
+
+    fetchToken().then(() => {
+      if (stateRef.current.currentToken) connectRef.current();
+    });
+  }, [disconnect, fetchToken, log, switchEnv]);
+
   /* ── Message bridge ── */
   useEffect(() => {
     const handler = (event: MessageEvent) => {
@@ -653,36 +704,34 @@ export function usePluginStore() {
 
     let cancelled = false;
 
-    // Dev mode detection
-    const detectDevMode = () => {
+    // Restore saved environment preference (dev mode only — production build always uses production env)
+    if (__DEV_MODE__) {
       try {
-        fetch('http://localhost:3000/health', { method: 'HEAD', mode: 'no-cors' })
-          .then(() => { if (!cancelled) dispatch({ type: 'SET_DEV_MODE', payload: true }); })
-          .catch(() => { if (!cancelled) dispatch({ type: 'SET_DEV_MODE', payload: true }); });
-      } catch (_e) { /* Figma blocked → production */ }
-
-      // @ts-expect-error Figma plugin __html__ variable
-      if (typeof __html__ !== 'undefined') {
-        dispatch({ type: 'SET_DEV_MODE', payload: true });
-      }
-    };
-
-    detectDevMode();
-
-    // Restore saved environment preference
-    try {
-      const savedEnv = localStorage.getItem('vibe-design-env');
-      if (savedEnv && ENV_CONFIG[savedEnv] && savedEnv !== stateRef.current.currentEnv) {
-        const envCfg = ENV_CONFIG[savedEnv];
-        dispatch({ type: 'SET_ENV', payload: savedEnv });
-        dispatch({ type: 'SET_CLOUD_URL', payload: envCfg.baseUrl });
-        stateRef.current = {
-          ...stateRef.current,
-          currentEnv: savedEnv,
-          cloudBaseUrl: envCfg.baseUrl,
-        };
-      }
-    } catch (_e) { /* ignore */ }
+        const savedEnv = localStorage.getItem('vibe-design-env');
+        if (savedEnv === 'custom') {
+          // Restore custom URL
+          const customUrl = localStorage.getItem('vibe-design-custom-url');
+          if (customUrl) {
+            dispatch({ type: 'SET_ENV', payload: 'custom' });
+            dispatch({ type: 'SET_CLOUD_URL', payload: customUrl });
+            stateRef.current = {
+              ...stateRef.current,
+              currentEnv: 'custom',
+              cloudBaseUrl: customUrl,
+            };
+          }
+        } else if (savedEnv && ENV_CONFIG[savedEnv] && savedEnv !== stateRef.current.currentEnv) {
+          const envCfg = ENV_CONFIG[savedEnv];
+          dispatch({ type: 'SET_ENV', payload: savedEnv });
+          dispatch({ type: 'SET_CLOUD_URL', payload: envCfg.baseUrl });
+          stateRef.current = {
+            ...stateRef.current,
+            currentEnv: savedEnv,
+            cloudBaseUrl: envCfg.baseUrl,
+          };
+        }
+      } catch (_e) { /* ignore */ }
+    }
 
     const envCfg = ENV_CONFIG[stateRef.current.currentEnv];
 
@@ -699,7 +748,7 @@ export function usePluginStore() {
 
   /* ── Computed: MCP config ── */
   const envCfg = ENV_CONFIG[state.currentEnv];
-  const isLocalMode = envCfg.mode === 'local';
+  const isLocalMode = envCfg ? envCfg.mode === 'local' : false;
   const mcpUrl = state.currentToken
     ? `${state.cloudBaseUrl}/mcp/${state.currentToken}`
     : `${state.cloudBaseUrl}/mcp/<token>`;
@@ -713,6 +762,7 @@ export function usePluginStore() {
     toggleConnection,
     copyConfig,
     switchEnv,
+    setCustomUrl,
     dispatch,
   };
 }
