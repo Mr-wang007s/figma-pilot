@@ -1,5 +1,4 @@
 import { usePluginStore } from './hooks/use-plugin-store';
-import { Header } from './components/Header';
 import { DevToolbar } from './components/DevToolbar';
 import { ConnectionCard } from './components/ConnectionCard';
 import { McpConfigCard } from './components/McpConfigCard';
@@ -22,8 +21,6 @@ export default function App() {
       <AmbientGlow status={state.status} />
 
       <div className="relative z-10 flex flex-1 flex-col gap-2 overflow-y-auto p-3">
-        <Header status={state.status} />
-
         {state.isDevMode && (
           <DevToolbar
             currentUrl={state.cloudBaseUrl}
