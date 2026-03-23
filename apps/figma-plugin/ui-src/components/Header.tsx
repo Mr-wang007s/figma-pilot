@@ -19,19 +19,14 @@ export function Header({ status }: HeaderProps) {
           <div className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-violet-500 text-white shadow-[0_2px_8px_rgba(59,130,246,0.25),inset_0_1px_0_rgba(255,255,255,0.15)]">
             <Hexagon size={16} strokeWidth={1.8} />
           </div>
-          {/* Title */}
-          <div className="flex items-baseline gap-1.5">
-            <h1 className="text-[15px] font-bold leading-none tracking-tight text-zinc-100">
-              Design Pilot
-            </h1>
-            <button
-              onClick={() => setIsChangelogOpen(true)}
-              className="rounded bg-zinc-800/60 px-1.5 py-0.5 font-mono text-[9px] text-zinc-500 transition-colors duration-150 hover:bg-zinc-700/60 hover:text-zinc-400"
-              title="View changelog"
-            >
-              v{__APP_VERSION__}
-            </button>
-          </div>
+          {/* Version badge */}
+          <button
+            onClick={() => setIsChangelogOpen(true)}
+            className="rounded bg-zinc-800/60 px-1.5 py-0.5 font-mono text-[9px] text-zinc-500 transition-colors duration-150 hover:bg-zinc-700/60 hover:text-zinc-400"
+            title="View changelog"
+          >
+            v{__APP_VERSION__}
+          </button>
         </div>
 
         <StatusChip status={status} />

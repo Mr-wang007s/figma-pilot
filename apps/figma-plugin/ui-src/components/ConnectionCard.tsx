@@ -32,21 +32,51 @@ export function ConnectionCard({
       <div className="pointer-events-none absolute left-1/2 top-0 h-[60px] w-4/5 -translate-x-1/2 bg-[radial-gradient(ellipse,rgba(59,130,246,0.08)_0%,transparent_70%)] opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
 
       <div className="relative flex flex-col gap-3 p-4">
-        {/* Connect / Disconnect button */}
-        <button
-          onClick={onToggle}
-          disabled={isReconnecting}
-          className={`flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold tracking-wide transition-all duration-200 ${
-            isConnected
-              ? 'border border-signal-off/30 bg-transparent text-signal-off hover:border-signal-off hover:bg-signal-off-soft'
-              : 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-[0_2px_12px_rgba(59,130,246,0.15)] hover:-translate-y-px hover:shadow-[0_4px_20px_rgba(59,130,246,0.25)]'
-          } disabled:cursor-not-allowed disabled:opacity-35 disabled:!translate-y-0 disabled:!shadow-none active:scale-[0.98]`}
-        >
-          <span className="flex items-center transition-transform duration-200">
-            {isConnected ? <X size={14} /> : <Zap size={14} />}
-          </span>
-          {isConnected ? 'Disconnect' : 'Connect'}
-        </button>
+        {/* Connection status and button row */}
+        <div className="flex items-center gap-2">
+          {/* Connect / Disconnect button */}
+          <button
+            onClick={onToggle}
+            disabled={isReconnecting}
+            className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold tracking-wide transition-all duration-200 ${
+              isConnected
+                ? 'border border-signal-off/30 bg-transparent text-signal-off hover:border-signal-off hover:bg-signal-off-soft'
+                : 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-[0_2px_12px_rgba(59,130,246,0.15)] hover:-translate-y-px hover:shadow-[0_4px_20px_rgba(59,130,246,0.25)]'
+            } disabled:cursor-not-allowed disabled:opacity-35 disabled:!translate-y-0 disabled:!shadow-none active:scale-[0.98]`}
+          >
+            <span className="flex items-center transition-transform duration-200">
+              {isConnected ? <X size={14} /> : <Zap size={14} />}
+            </span>
+            <span>{isConnected ? 'Disconnect' : 'Connect'}</span>
+            <span className="ml-auto font-mono text-[10px] opacity-60">
+              v{__APP_VERSION__}
+            </span>
+          </button>
+
+          {/* Status chip */}
+          <div
+            className={`flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wider transition-all duration-300 ${
+              isConnected
+                ? 'bg-signal-on-soft text-signal-on'
+                : isReconnecting
+                  ? 'bg-signal-warn-soft text-signal-warn'
+                  : 'bg-signal-off-soft text-signal-off'
+            }`}
+          >
+            <span
+              className={`h-1.5 w-1.5 shrink-0 rounded-full transition-all duration-300 ${
+                isConnected
+                  ? 'bg-signal-on shadow-[0_0_8px_rgba(52,211,153,0.4)]'
+                  : isReconnecting
+                    ? 'bg-signal-warn animate-dot-blink'
+                    : 'bg-signal-off opacity-70'
+              }`}
+            />
+            <span>
+              {isConnected ? 'Online' : isReconnecting ? 'Reconnecting' : 'Offline'}
+            </span>
+          </div>
+        </div>
 
         {/* Editor info */}
         <div className="flex items-center gap-1.5 text-[10px] text-zinc-500">
