@@ -380,6 +380,91 @@
     }
 
     .hidden { display: none !important; }
+
+    /* ── Environment Selector (dev mode only) ── */
+    .env-selector {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .env-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .env-tabs {
+      display: flex;
+      gap: 2px;
+      flex: 1;
+      background: var(--bg-primary);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+    }
+
+    .env-tab {
+      flex: 1;
+      padding: 5px 8px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+      letter-spacing: 0.01em;
+    }
+
+    .env-tab:hover {
+      color: var(--text-secondary);
+      background: var(--bg-secondary);
+    }
+
+    .env-tab.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 1px 4px var(--accent-glow);
+    }
+
+    .env-tab.active.local-active {
+      background: var(--success);
+      box-shadow: 0 1px 4px rgba(52, 211, 153, 0.2);
+    }
+
+    .env-tab.active.dev-active {
+      background: var(--warning);
+      color: var(--bg-primary);
+      box-shadow: 0 1px 4px rgba(251, 191, 36, 0.2);
+    }
+
+    .env-badge {
+      display: inline-block;
+      font-size: 8px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 1px 4px;
+      border-radius: 3px;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+
+    .env-badge.dev-mode {
+      background: var(--warning-bg);
+      color: var(--warning);
+      border: 1px solid rgba(251, 191, 36, 0.2);
+    }
   </style>
 </head>
 <body>
@@ -393,6 +478,16 @@
       <div class="status-chip disconnected" id="badge">
         <div class="status-dot"></div>
         <span id="badgeText">Disconnected</span>
+      </div>
+    </div>
+
+    <!-- Environment Selector (dev mode) -->
+    <div class="env-selector" id="envSelector" style="display:none;">
+      <span class="env-label">ENV</span>
+      <div class="env-tabs" id="envTabs">
+        <button class="env-tab" data-env="local" onclick="switchEnv('local')">Local</button>
+        <button class="env-tab active" data-env="production" onclick="switchEnv('production')">Prod</button>
+        <button class="env-tab" data-env="development" onclick="switchEnv('development')">Dev</button>
       </div>
     </div>
 
@@ -441,8 +536,29 @@
 
   <script>
     /* ── Config ── */
-    var CLOUD_BASE_URL = 'https://figma-pilot-production.up.railway.app';
-    var LOCAL_RELAY_URL = 'ws://localhost:3055';
+    var ENV_CONFIG = {
+      local: {
+        baseUrl: 'http://localhost:3000',
+        wsUrl: 'ws://localhost:3055',
+        mode: 'local',
+        label: 'Local',
+      },
+      production: {
+        baseUrl: 'https://figma-pilot-production.up.railway.app',
+        wsUrl: null, // derived from baseUrl + token
+        mode: 'cloud',
+        label: 'Production',
+      },
+      development: {
+        baseUrl: 'https://figma-pilot-development.up.railway.app',
+        wsUrl: null, // derived from baseUrl + token
+        mode: 'cloud',
+        label: 'Development',
+      },
+    };
+
+    var CLOUD_BASE_URL = ENV_CONFIG.production.baseUrl;
+    var LOCAL_RELAY_URL = ENV_CONFIG.local.wsUrl;
     var DEFAULT_CHANNEL_ID = 'default';
 
     /* ── State ── */
@@ -456,6 +572,8 @@
     var logTotal = 0;
     var currentToken = null;
     var currentMode = 'cloud';
+    var currentEnv = 'production';
+    var isDevMode = false;
 
     var MAX_LOG = 300;
     var RECONNECT_DELAYS = [1000, 2000, 4000, 8000, 16000, 30000];
@@ -549,12 +667,27 @@
 
     /* ── MCP Config display ── */
     function renderMcpConfig() {
-      var baseUrl = CLOUD_BASE_URL;
+      var config = ENV_CONFIG[currentEnv];
+      var baseUrl = config.baseUrl;
+      var codeEl = document.getElementById('mcpCode');
+
+      if (currentMode === 'local') {
+        // Local mode: show stdio config
+        var html = '<span class="json-bracket">{</span>\n';
+        html += '  <span class="json-key">"mcpServers"</span>: <span class="json-bracket">{</span>\n';
+        html += '    <span class="json-key">"design-pilot"</span>: <span class="json-bracket">{</span>\n';
+        html += '      <span class="json-key">"command"</span>: <span class="json-string">"npx"</span>,\n';
+        html += '      <span class="json-key">"args"</span>: <span class="json-bracket">[</span><span class="json-string">"vibe-design"</span><span class="json-bracket">]</span>\n';
+        html += '    <span class="json-bracket">}</span>\n';
+        html += '  <span class="json-bracket">}</span>\n';
+        html += '<span class="json-bracket">}</span>';
+        codeEl.innerHTML = html;
+        return;
+      }
+
       var mcpUrl = currentToken
         ? baseUrl + '/mcp/' + currentToken
         : baseUrl + '/mcp/<token>';
-
-      var codeEl = document.getElementById('mcpCode');
 
       var html = '<span class="json-bracket">{</span>\n';
       html += '  <span class="json-key">"mcpServers"</span>: <span class="json-bracket">{</span>\n';
@@ -567,7 +700,20 @@
     }
 
     function getConfigText() {
-      var baseUrl = CLOUD_BASE_URL;
+      var config = ENV_CONFIG[currentEnv];
+      var baseUrl = config.baseUrl;
+
+      if (currentMode === 'local') {
+        return JSON.stringify({
+          mcpServers: {
+            'design-pilot': {
+              command: 'npx',
+              args: ['vibe-design'],
+            },
+          },
+        }, null, 2);
+      }
+
       var mcpUrl = currentToken
         ? baseUrl + '/mcp/' + currentToken
         : baseUrl + '/mcp/<token>';
@@ -603,6 +749,118 @@
       }
     }
 
+    /* ── Environment management ── */
+    var initComplete = false;
+    var fetchingToken = false;
+
+    function detectDevMode() {
+      // In Figma production mode, networkAccess.allowedDomains does not include
+      // localhost, so the fetch below will be blocked by Figma's sandbox and throw.
+      // In dev mode, devAllowedDomains includes localhost, so the fetch will reach
+      // the network (success or connection-refused both count as "dev mode").
+      try {
+        var testUrl = 'http://localhost:3000/health';
+        fetch(testUrl, { method: 'HEAD', mode: 'no-cors' }).then(function () {
+          enableDevMode();
+        }).catch(function () {
+          // In dev mode, connection-refused still means we had network access
+          enableDevMode();
+        });
+      } catch (_e) {
+        // Synchronous throw = Figma blocked the request entirely → production mode
+      }
+
+      // Figma plugin __html__ variable exists when running from the dev console
+      if (typeof __html__ !== 'undefined') {
+        enableDevMode();
+      }
+    }
+
+    function enableDevMode() {
+      if (isDevMode) return;
+      isDevMode = true;
+      var selector = document.getElementById('envSelector');
+      if (selector) selector.style.display = 'flex';
+
+      // Restore saved env preference (but don't auto-connect; init handles that)
+      try {
+        var savedEnv = localStorage.getItem('vibe-design-env');
+        if (savedEnv && ENV_CONFIG[savedEnv]) {
+          applyEnvConfig(savedEnv);
+        }
+      } catch (_e) {}
+
+      log('Dev mode enabled — environment selector active', 'success');
+
+      // If init already completed and env changed, re-fetch token & connect
+      if (initComplete) {
+        fetchToken().then(function () {
+          if (currentToken) connect();
+        });
+      }
+    }
+
+    /** Apply environment config without triggering fetch/connect (used during init) */
+    function applyEnvConfig(env) {
+      if (!ENV_CONFIG[env]) return;
+
+      currentEnv = env;
+      var config = ENV_CONFIG[env];
+      currentMode = config.mode;
+      CLOUD_BASE_URL = config.baseUrl;
+      LOCAL_RELAY_URL = config.mode === 'local' ? config.wsUrl : ENV_CONFIG.local.wsUrl;
+
+      // Restore per-env token if available
+      currentToken = null;
+      try {
+        var savedToken = localStorage.getItem('vibe-design-token-' + env);
+        if (savedToken) currentToken = savedToken;
+      } catch (_e) {}
+
+      // Update tab UI
+      updateEnvTabUI(env);
+
+      // Save preference
+      try { localStorage.setItem('vibe-design-env', env); } catch (_e) {}
+
+      renderMcpConfig();
+    }
+
+    function updateEnvTabUI(env) {
+      var tabs = document.querySelectorAll('.env-tab');
+      tabs.forEach(function (tab) {
+        tab.classList.remove('active', 'local-active', 'dev-active');
+        if (tab.getAttribute('data-env') === env) {
+          tab.classList.add('active');
+          if (env === 'local') tab.classList.add('local-active');
+          if (env === 'development') tab.classList.add('dev-active');
+        }
+      });
+    }
+
+    function switchEnv(env, silent) {
+      if (!ENV_CONFIG[env] || env === currentEnv) return;
+      var wasConnected = ws && ws.readyState === WebSocket.OPEN;
+
+      // Disconnect if connected
+      if (wasConnected) disconnect();
+
+      applyEnvConfig(env);
+
+      if (!silent) {
+        log('Switched to ' + ENV_CONFIG[env].label + ' environment', 'success');
+      }
+
+      // Auto-connect to new environment
+      if (currentMode === 'cloud') {
+        fetchToken().then(function () {
+          if (currentToken) connect();
+        });
+      } else {
+        connect();
+      }
+    }
+
     /* ── Token management ── */
     function getCloudBaseUrl() {
       return CLOUD_BASE_URL;
@@ -616,47 +874,51 @@
     }
 
     async function fetchToken() {
-      // Check saved token first
-      var savedToken = null;
-      try { savedToken = localStorage.getItem('vibe-design-token'); } catch (_e) {}
+      // Prevent re-entrant calls
+      if (fetchingToken) return;
+      fetchingToken = true;
 
-      if (savedToken) {
-        try {
-          var baseUrl = getCloudBaseUrl();
-          var resp = await fetch(baseUrl + '/api/token/' + savedToken);
-          if (resp.ok) {
-            currentToken = savedToken;
-            renderMcpConfig();
-            log('Token restored: ' + currentToken.substring(0, 10) + '…', 'success');
-            return;
-          }
-        } catch (_e) { /* fallthrough */ }
-      }
-
-      // Generate new token
       try {
+        // Check saved token first (per-environment)
+        var tokenKey = 'vibe-design-token-' + currentEnv;
+        var savedToken = null;
+        try { savedToken = localStorage.getItem(tokenKey); } catch (_e) {}
+
+        if (savedToken) {
+          try {
+            var baseUrl = getCloudBaseUrl();
+            var resp = await fetch(baseUrl + '/api/token/' + savedToken);
+            if (resp.ok) {
+              currentToken = savedToken;
+              renderMcpConfig();
+              log('Token restored: ' + currentToken.substring(0, 10) + '…', 'success');
+              return;
+            }
+          } catch (_e) { /* fallthrough */ }
+        }
+
+        // Generate new token
         var baseUrl = getCloudBaseUrl();
         var resp = await fetch(baseUrl + '/api/token', { method: 'POST' });
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
         var data = await resp.json();
         currentToken = data.token;
-        try { localStorage.setItem('vibe-design-token', currentToken); } catch (_e) {}
+        try { localStorage.setItem(tokenKey, currentToken); } catch (_e) {}
         renderMcpConfig();
         log('Token generated: ' + currentToken.substring(0, 10) + '…', 'success');
       } catch (err) {
         log('Failed to fetch token: ' + err.message, 'error');
         errTotal++; updateStats();
         renderMcpConfig();
+      } finally {
+        fetchingToken = false;
       }
     }
 
     /* ── Connection ── */
     function connect() {
       if (currentMode === 'cloud' && !currentToken) {
-        log('No token available, fetching…');
-        fetchToken().then(function () {
-          if (currentToken) connect();
-        });
+        log('No token available — click Connect after token is ready', 'error');
         return;
       }
 
@@ -760,15 +1022,29 @@
     function toggleConnection() {
       if (ws && ws.readyState === WebSocket.OPEN) {
         disconnect();
+      } else if (currentMode === 'cloud' && !currentToken) {
+        // Need to fetch token first, then connect
+        fetchToken().then(function () {
+          if (currentToken) connect();
+        });
       } else {
+        reconnectAttempt = 0;
         connect();
       }
     }
 
+    var MAX_RECONNECT = 5;
+
     function scheduleReconnect() {
+      if (reconnectAttempt >= MAX_RECONNECT) {
+        log('Max reconnect attempts (' + MAX_RECONNECT + ') reached. Click Connect to retry.', 'error');
+        setStatus('disconnected');
+        reconnectAttempt = 0;
+        return;
+      }
       var delay = RECONNECT_DELAYS[Math.min(reconnectAttempt, RECONNECT_DELAYS.length - 1)];
       reconnectAttempt++;
-      log('Reconnecting in ' + (delay / 1000) + 's (attempt ' + reconnectAttempt + ')');
+      log('Reconnecting in ' + (delay / 1000) + 's (attempt ' + reconnectAttempt + '/' + MAX_RECONNECT + ')');
       setStatus('reconnecting');
       reconnectTimer = setTimeout(connect, delay);
     }
@@ -836,12 +1112,22 @@
     };
 
     /* ── Init ── */
-    (function init() {
+    (async function init() {
+      // Detect dev mode (may synchronously or asynchronously apply saved env)
+      detectDevMode();
+
+      // Render config based on current env (possibly updated by enableDevMode)
       renderMcpConfig();
-      fetchToken().then(function () {
-        // Auto-connect after token is ready
+
+      // Only fetch token + connect for cloud mode
+      if (currentMode === 'cloud') {
+        await fetchToken();
         if (currentToken) connect();
-      });
+      } else if (currentMode === 'local') {
+        connect();
+      }
+
+      initComplete = true;
     })();
   </script>
 </body>

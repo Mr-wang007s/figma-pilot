@@ -22,8 +22,10 @@
       "http://localhost:3000",
       "ws://localhost:3000",
       "http://localhost:3055",
-      "ws://localhost:3055"
+      "ws://localhost:3055",
+      "https://figma-pilot-development.up.railway.app",
+      "wss://figma-pilot-development.up.railway.app"
     ],
-    "reasoning": "Connects to cloud service (or local relay) for AI-assisted design operations via MCP protocol."
+    "reasoning": "Connects to cloud service (production/development) or local relay for AI-assisted design operations via MCP protocol."
   }
 }
