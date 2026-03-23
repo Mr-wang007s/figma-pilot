@@ -1,12 +1,16 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { encodeToken, decodeToken, peekToken, isValidTokenFormat } from './token-codec.js';
 import type { DecodedToken } from './token-codec.js';
+import { TokenStore } from './token.store.js';
 
 /**
  * HMAC secret for token signing. In production, load from env variable.
  * Changing this secret will invalidate all existing tokens.
  */
 const TOKEN_SECRET = process.env.TOKEN_SECRET || 'vibe-design-default-secret-change-in-production';
+
+/** Max token inactivity period before cleanup (30 days) */
+const TOKEN_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 export interface TokenInfo {
   token: string;
@@ -19,6 +23,11 @@ export interface TokenInfo {
 /**
  * Token Service — manages HMAC-signed opaque tokens.
  *
+ * Architecture: Memory Map (hot cache) + SQLite (persistent storage).
+ * - All read operations go through the in-memory Map (zero latency).
+ * - All write operations update both the Map and SQLite simultaneously.
+ * - On startup, all tokens are loaded from SQLite into memory.
+ *
  * Token lifecycle:
  *   1. generateToken(platform, userId) → creates a new HMAC-signed token
  *   2. registerToken(existingToken)    → re-registers a token (server restart recovery)
@@ -29,8 +38,30 @@ export interface TokenInfo {
  * are not visible in plaintext. Only the server can decode them.
  */
 @Injectable()
-export class TokenService {
+export class TokenService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(TokenService.name);
   private readonly tokens = new Map<string, TokenInfo>();
+
+  constructor(private readonly store: TokenStore) {}
+
+  onModuleInit(): void {
+    // Clean expired tokens (inactive > 30 days)
+    const cleaned = this.store.cleanExpired(TOKEN_MAX_AGE_MS);
+    if (cleaned > 0) {
+      this.logger.log(`Cleaned ${cleaned} expired token(s) from database`);
+    }
+
+    // Load all persisted tokens into memory
+    const persisted = this.store.loadAll();
+    for (const info of persisted) {
+      this.tokens.set(info.token, info);
+    }
+    this.logger.log(`Loaded ${persisted.length} token(s) from database`);
+  }
+
+  onModuleDestroy(): void {
+    this.store.close();
+  }
 
   /**
    * Create a brand-new HMAC-signed token for a user.
@@ -44,6 +75,7 @@ export class TokenService {
     const token = encodeToken(platform, userId, TOKEN_SECRET, now);
     const info: TokenInfo = { token, platform, userId, createdAt: now, lastSeenAt: now };
     this.tokens.set(token, info);
+    this.store.save(info);
     return info;
   }
 
@@ -61,6 +93,7 @@ export class TokenService {
     const existing = this.tokens.get(existingToken);
     if (existing) {
       existing.lastSeenAt = Date.now();
+      this.store.updateLastSeen(existingToken, existing.lastSeenAt);
       return existing;
     }
 
@@ -76,6 +109,7 @@ export class TokenService {
       lastSeenAt: now,
     };
     this.tokens.set(existingToken, info);
+    this.store.save(info);
     return info;
   }
 
@@ -105,6 +139,9 @@ export class TokenService {
         count++;
       }
     }
+    if (count > 0) {
+      this.store.deleteByUser(platform, userId);
+    }
     return count;
   }
 
@@ -120,11 +157,16 @@ export class TokenService {
     const info = this.tokens.get(token);
     if (info) {
       info.lastSeenAt = Date.now();
+      this.store.updateLastSeen(token, info.lastSeenAt);
     }
   }
 
   revokeToken(token: string): boolean {
-    return this.tokens.delete(token);
+    const deleted = this.tokens.delete(token);
+    if (deleted) {
+      this.store.delete(token);
+    }
+    return deleted;
   }
 
   getActiveCount(): number {

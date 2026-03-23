@@ -18,7 +18,7 @@ export const ENV_CONFIG: Record<string, EnvConfigItem> = {
     label: 'Local',
   },
   production: {
-    baseUrl: 'https://figma-pilot-production.up.railway.app',
+    baseUrl: 'https://vibe-design.up.railway.app',
     wsUrl: null,
     mode: 'cloud',
     label: 'Production',
