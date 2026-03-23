@@ -1,6 +1,6 @@
 {
   "name": "@vibe-design/figma-plugin",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Figma Plugin for vibe-design — design automation powered by AI agents",
   "private": true,
   "type": "module",

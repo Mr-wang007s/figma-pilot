@@ -6,6 +6,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.3.0',
+    date: '2026-03-23',
+    changes: [
+      '- Remove Header component and integrate version & status indicator into connection card',
+      'Improve UI layout consistency and visual hierarchy',
+    ],
+  },
+  {
     version: '0.2.0',
     date: '2026-03-23',
     changes: [
