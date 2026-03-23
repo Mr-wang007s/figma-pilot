@@ -8,7 +8,7 @@ import { SERVER_INSTRUCTIONS } from './instructions.js';
 import type { CommandSender } from './command-sender.js';
 
 export interface CreateServerOptions {
-  /** Tool definitions (use getLocalTools / getCloudTools or allTools) */
+  /** Tool definitions (use getTools or allTools) */
   tools: ToolDefinition<ZodRawShape>[];
   /** Transport-agnostic command sender */
   sender: CommandSender;
@@ -19,9 +19,8 @@ export interface CreateServerOptions {
 /**
  * Create a fully-configured McpServer with all Figma tools registered.
  *
- * This is the single entry point shared by both local and cloud apps.
  * The caller provides:
- *   - tools: which tool set to use (local overrides vs cloud overrides)
+ *   - tools: which tool set to use (typically getTools())
  *   - sender: how to send commands to the Figma Plugin
  */
 export function createVibeDesignServer(options: CreateServerOptions): McpServer {

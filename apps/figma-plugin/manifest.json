@@ -1,0 +1,34 @@
+{
+  "name": "design-pilot",
+  "id": "1614258863356630039",
+  "api": "1.0.0",
+  "main": "code.js",
+  "capabilities": [],
+  "permissions": ["currentuser"],
+  "enableProposedApi": false,
+  "documentAccess": "dynamic-page",
+  "editorType": [
+    "figma",
+    "figjam",
+    "slides",
+    "buzz"
+  ],
+  "ui": "ui.html",
+  "networkAccess": {
+    "allowedDomains": [
+      "https://fonts.googleapis.com",
+      "https://fonts.gstatic.com",
+      "https://figma-pilot-production.up.railway.app",
+      "wss://figma-pilot-production.up.railway.app"
+    ],
+    "devAllowedDomains": [
+      "http://localhost:3000",
+      "ws://localhost:3000",
+      "https://fonts.googleapis.com",
+      "https://fonts.gstatic.com",
+      "https://figma-pilot-development.up.railway.app",
+      "wss://figma-pilot-development.up.railway.app"
+    ],
+    "reasoning": "Connects to cloud service (production/development) or local relay for AI-assisted design operations via MCP protocol."
+  }
+}

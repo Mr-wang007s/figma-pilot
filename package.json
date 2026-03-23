@@ -13,11 +13,9 @@
     "typecheck": "turbo typecheck",
     "clean": "turbo clean",
     "build:shared": "turbo build --filter=@vibe-design/shared",
-    "build:relay": "turbo build --filter=@vibe-design/relay",
     "build:mcp-server": "turbo build --filter=@vibe-design/mcp-server",
-    "build:plugin": "turbo build --filter=@vibe-design/plugin",
-    "build:local": "turbo build --filter=@vibe-design/local-app",
-    "build:cloud": "turbo build --filter=@vibe-design/cloud-app"
+    "build:figma-plugin": "turbo build --filter=@vibe-design/figma-plugin",
+    "build:server": "turbo build --filter=@vibe-design/server"
   },
   "devDependencies": {
     "turbo": "^2.4.0",
