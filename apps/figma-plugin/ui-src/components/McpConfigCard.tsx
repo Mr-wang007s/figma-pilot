@@ -13,11 +13,9 @@ function escapeHtml(str: string): string {
 
 export function McpConfigCard({ mcpUrl, isCopied, onCopy }: McpConfigCardProps) {
   const codeHtml = useMemo(() => {
-    let html = '<span class="json-bracket">{</span>\n';
-    html += '  <span class="json-key">"mcpServers"</span>: <span class="json-bracket">{</span>\n';
-    html += '    <span class="json-key">"design-pilot"</span>: <span class="json-bracket">{</span>\n';
-    html += `      <span class="json-key">"url"</span>: <span class="json-url">"${escapeHtml(mcpUrl)}"</span>\n`;
-    html += '    <span class="json-bracket">}</span>\n';
+    let html = '<span class="json-key">"mcpServers"</span>: <span class="json-bracket">{</span>\n';
+    html += '  <span class="json-key">"design-pilot"</span>: <span class="json-bracket">{</span>\n';
+    html += `    <span class="json-key">"url"</span>: <span class="json-url">"${escapeHtml(mcpUrl)}"</span>\n`;
     html += '  <span class="json-bracket">}</span>\n';
     html += '<span class="json-bracket">}</span>';
     return html;

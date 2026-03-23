@@ -1,9 +1,13 @@
 import { resolve } from 'path';
+import { readFileSync } from 'fs';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { vitePluginCopy } from './plugins/vite-plugin-copy';
 import { vitePluginRenameHtml } from './plugins/vite-plugin-rename-html';
+
+// Read version from package.json at build time
+const pkg = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf-8'));
 
 /**
  * Vite production config — builds UI only.
@@ -22,6 +26,7 @@ export default defineConfig(({ mode }) => {
   return {
   define: {
     __DEV_MODE__: JSON.stringify(isDev),
+    __APP_VERSION__: JSON.stringify(pkg.version),
   },
   plugins: [
     react(),

@@ -1,6 +1,6 @@
 {
   "name": "@vibe-design/server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "NestJS server for vibe-design: HTTP SSE MCP + WebSocket relay (dev + production)",
   "type": "module",
   "private": true,
