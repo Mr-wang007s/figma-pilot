@@ -18,8 +18,8 @@
     "allowedDomains": [
       "https://fonts.googleapis.com",
       "https://fonts.gstatic.com",
-      "https://figma-pilot-production.up.railway.app",
-      "wss://figma-pilot-production.up.railway.app"
+      "https://vibe-design.up.railway.app",
+      "wss://vibe-design.up.railway.app"
     ],
     "devAllowedDomains": [
       "http://localhost:3000",
