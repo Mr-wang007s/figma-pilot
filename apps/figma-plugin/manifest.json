@@ -26,8 +26,8 @@
       "ws://localhost:3000",
       "https://fonts.googleapis.com",
       "https://fonts.gstatic.com",
-      "https://figma-pilot-development.up.railway.app",
-      "wss://figma-pilot-development.up.railway.app"
+      "https://*.up.railway.app",
+      "wss://*.up.railway.app"
     ],
     "reasoning": "Connects to cloud service (production/development) or local relay for AI-assisted design operations via MCP protocol."
   }

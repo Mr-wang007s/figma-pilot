@@ -13,7 +13,16 @@ import { vitePluginRenameHtml } from './plugins/vite-plugin-rename-html';
  *
  * code.ts is built separately via esbuild (scripts/build-code.js).
  */
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  // `vite build --watch` sets mode to 'development' automatically,
+  // `vite build` defaults to 'production'.
+  // We also check the WATCH env var as a fallback.
+  const isDev = mode === 'development' || !!process.env.WATCH;
+
+  return {
+  define: {
+    __DEV_MODE__: JSON.stringify(isDev),
+  },
   plugins: [
     react(),
     viteSingleFile(),
@@ -45,4 +54,5 @@ export default defineConfig({
       '@ui': resolve(__dirname, './ui-src'),
     },
   },
+  };
 });
