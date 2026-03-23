@@ -10,8 +10,8 @@ export type { CreateServerOptions } from './create-server.js';
 // Command sender interface
 export type { CommandSender } from './command-sender.js';
 
-// Tool presets (local / cloud overrides)
-export { getLocalTools, getCloudTools } from './tool-presets.js';
+// Tool presets
+export { getTools } from './tool-presets.js';
 
 // Instructions
 export { SERVER_INSTRUCTIONS } from './instructions.js';
