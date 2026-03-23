@@ -1,8 +1,6 @@
 import { useReducer, useCallback, useRef, useEffect } from 'react';
 import { ENV_CONFIG, MAX_LOG, MAX_RECONNECT, RECONNECT_DELAYS } from '../config';
 
-/* ── Build-time dev mode flag (injected by Vite define) ── */
-declare const __DEV_MODE__: boolean;
 
 /* ── Types ── */
 export type ConnectionStatus = 'connected' | 'disconnected' | 'reconnecting';
@@ -497,9 +495,13 @@ export function usePluginStore() {
     const mcpEndpoint = s.currentToken
       ? `${s.cloudBaseUrl}/mcp/${s.currentToken}`
       : `${s.cloudBaseUrl}/mcp/<token>`;
-    const text = JSON.stringify({
+    const configObj = {
       mcpServers: { 'design-pilot': { url: mcpEndpoint } },
-    }, null, 2);
+    };
+    const text = JSON.stringify(configObj, null, 2)
+      .replace(/^\{[\n\r]*/, '')
+      .replace(/[\n\r]*\}$/, '')
+      .replace(/^  /gm, '');
 
     // Use a temporary textarea + execCommand('copy') which works
     // reliably inside Figma's sandboxed iframe (navigator.clipboard

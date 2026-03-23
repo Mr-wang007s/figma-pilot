@@ -1,0 +1,146 @@
+---
+description: 使用 Changesets 工作流为项目创建变更记录、升级版本号、生成 CHANGELOG。当用户需要发版、记录变更、生成 changelog 时使用此规则。
+alwaysApply: false
+enabled: true
+updatedAt: 2026-03-23T13:11:00.167Z
+provider: 
+---
+
+# Changeset 版本管理与 Changelog 生成
+
+## 项目信息
+
+这是一个 monorepo 项目（npm workspaces + Turborepo），包含以下包：
+
+| 包名 | 路径 | 说明 |
+|------|------|------|
+| `@vibe-design/shared` | `packages/shared` | 共享工具库 |
+| `@vibe-design/mcp-server` | `packages/mcp-server` | MCP 服务端 |
+| `@vibe-design/server` | `apps/server` | WebSocket 中继服务 |
+| `@vibe-design/figma-plugin` | `apps/figma-plugin` | Figma 插件 UI |
+
+所有包通过 `linked` 配置联动版本号（一个包升版，其他包同步升版）。
+
+## Changesets 配置
+
+- 配置文件：`.changeset/config.json`
+- 基准分支：`dev`
+- Changelog 格式：`@changesets/cli/changelog`
+- 版本联动：所有 4 个包版本保持一致
+
+## 工作流程
+
+### 步骤 1：分析变更内容
+
+在创建 changeset 之前，**必须先分析当前未提交的代码变更**：
+
+```bash
+# 查看未暂存的文件变更
+git diff --stat
+
+# 查看已暂存的文件变更
+git diff --staged --stat
+
+# 查看最近的 commit（如果需要）
+git log --oneline -5
+```
+
+根据变更内容：
+1. 确定影响了哪些包（`@vibe-design/shared`、`@vibe-design/mcp-server`、`@vibe-design/server`、`@vibe-design/figma-plugin`）
+2. 判断变更类型（`patch` / `minor` / `major`）
+3. 用**简洁的英文**总结每条变更
+
+### 步骤 2：创建 Changeset 文件
+
+在 `.changeset/` 目录下创建一个 markdown 文件（文件名使用描述性的 kebab-case）：
+
+```markdown
+---
+'@vibe-design/shared': minor
+'@vibe-design/mcp-server': minor
+'@vibe-design/server': minor
+'@vibe-design/figma-plugin': minor
+---
+
+- Feature A description
+- Feature B description
+- Fix: bug description
+```
+
+**文件命名规则**：使用描述性名称，如 `add-dark-mode.md`、`fix-reconnect-bug.md`。
+
+**变更类型判断**：
+- `patch`（0.0.x）：bug 修复、文档更新、重构（无功能变化）
+- `minor`（0.x.0）：新功能、非破坏性增强
+- `major`（x.0.0）：破坏性变更、API 不兼容
+
+**注意**：由于 `linked` 配置，只需要标注实际有变更的包，但所有包会联动升版。
+
+### 步骤 3：验证 Changeset
+
+```bash
+npx changeset status
+```
+
+确认输出显示正确的包和版本升级类型。
+
+### 步骤 4：执行版本升级（仅在用户明确要求发版时执行）
+
+⚠️ **此步骤会修改 `package.json` 和生成 `CHANGELOG.md`，需要用户确认后再执行。**
+
+```bash
+# 升级版本号 + 生成 CHANGELOG.md
+npx changeset version
+
+# 同步 CHANGELOG.md 到 figma-plugin UI 的 changelog.ts
+npx tsx scripts/sync-changelog.ts
+
+# 构建验证
+npm run build
+```
+
+### 步骤 5：提交发版
+
+```bash
+git add .
+git commit -m "chore: release vX.Y.Z"
+```
+
+## 关键脚本
+
+| 命令 | 说明 |
+|------|------|
+| `npm run changeset` | 交互式创建 changeset |
+| `npm run changeset:version` | 自动升版本 + 生成 CHANGELOG |
+| `npm run release` | changeset version + build（完整发版） |
+| `npx tsx scripts/sync-changelog.ts` | 同步 CHANGELOG.md → changelog.ts |
+
+## 自动化链路
+
+```
+创建 .changeset/*.md（变更描述）
+    ↓
+changeset version（升版本号 + 生成 CHANGELOG.md）
+    ↓
+sync-changelog.ts（CHANGELOG.md → changelog.ts）
+    ↓
+Vite define __APP_VERSION__（从 package.json 读取版本）
+    ↓
+插件 UI 显示新版本 + Changelog 弹窗
+```
+
+## Changelog 同步机制
+
+`scripts/sync-changelog.ts` 脚本会：
+1. 读取 `apps/figma-plugin/CHANGELOG.md`
+2. 解析每个版本的变更条目
+3. 生成 TypeScript 代码写入 `apps/figma-plugin/ui-src/changelog.ts`
+4. 该文件会在 `figma-plugin` 构建时自动执行（`build` 脚本中的 `sync:changelog`）
+
+## 注意事项
+
+1. **不要手动修改** `CHANGELOG.md` 和各包的 `version` 字段，全部由 Changesets 自动管理
+2. **不要手动修改** `apps/figma-plugin/ui-src/changelog.ts`，由 sync 脚本自动生成
+3. 每次 `changeset version` 后，`.changeset/` 中对应的 md 文件会被自动删除
+4. 创建 changeset 时优先使用**英文描述**，保持 changelog 风格一致
+5. 如果用户只想记录变更（还不发版），只需执行步骤 1-3；如果要发版，执行全部步骤
