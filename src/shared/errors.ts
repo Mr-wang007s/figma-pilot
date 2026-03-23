@@ -10,13 +10,13 @@ export enum ErrorCode {
   EXPORT_TOO_LARGE = 'EXPORT_TOO_LARGE',
 }
 
-export class FigmaPilotError extends Error {
+export class VibeDesignError extends Error {
   public readonly code: ErrorCode;
   public readonly details?: unknown;
 
   constructor(code: ErrorCode, message: string, details?: unknown) {
     super(message);
-    this.name = 'FigmaPilotError';
+    this.name = 'VibeDesignError';
     this.code = code;
     this.details = details;
   }
@@ -29,40 +29,40 @@ export class FigmaPilotError extends Error {
     };
   }
 
-  static disconnected(message = 'Plugin is not connected'): FigmaPilotError {
-    return new FigmaPilotError(ErrorCode.DISCONNECTED, message);
+  static disconnected(message = 'Plugin is not connected'): VibeDesignError {
+    return new VibeDesignError(ErrorCode.DISCONNECTED, message);
   }
 
-  static timeout(message = 'Operation timed out'): FigmaPilotError {
-    return new FigmaPilotError(ErrorCode.TIMEOUT, message);
+  static timeout(message = 'Operation timed out'): VibeDesignError {
+    return new VibeDesignError(ErrorCode.TIMEOUT, message);
   }
 
-  static figmaError(message: string, details?: unknown): FigmaPilotError {
-    return new FigmaPilotError(ErrorCode.FIGMA_ERROR, message, details);
+  static figmaError(message: string, details?: unknown): VibeDesignError {
+    return new VibeDesignError(ErrorCode.FIGMA_ERROR, message, details);
   }
 
-  static notFound(nodeId: string): FigmaPilotError {
-    return new FigmaPilotError(ErrorCode.NOT_FOUND, `Node not found: ${nodeId}`, { nodeId });
+  static notFound(nodeId: string): VibeDesignError {
+    return new VibeDesignError(ErrorCode.NOT_FOUND, `Node not found: ${nodeId}`, { nodeId });
   }
 
-  static chunkError(message: string): FigmaPilotError {
-    return new FigmaPilotError(ErrorCode.CHUNK_ERROR, message);
+  static chunkError(message: string): VibeDesignError {
+    return new VibeDesignError(ErrorCode.CHUNK_ERROR, message);
   }
 
-  static parseError(message: string, details?: unknown): FigmaPilotError {
-    return new FigmaPilotError(ErrorCode.PARSE_ERROR, message, details);
+  static parseError(message: string, details?: unknown): VibeDesignError {
+    return new VibeDesignError(ErrorCode.PARSE_ERROR, message, details);
   }
 
-  static invalidParams(message: string, details?: unknown): FigmaPilotError {
-    return new FigmaPilotError(ErrorCode.INVALID_PARAMS, message, details);
+  static invalidParams(message: string, details?: unknown): VibeDesignError {
+    return new VibeDesignError(ErrorCode.INVALID_PARAMS, message, details);
   }
 
-  static internal(message: string, details?: unknown): FigmaPilotError {
-    return new FigmaPilotError(ErrorCode.INTERNAL_ERROR, message, details);
+  static internal(message: string, details?: unknown): VibeDesignError {
+    return new VibeDesignError(ErrorCode.INTERNAL_ERROR, message, details);
   }
 
-  static exportTooLarge(size: number, maxSize: number): FigmaPilotError {
-    return new FigmaPilotError(
+  static exportTooLarge(size: number, maxSize: number): VibeDesignError {
+    return new VibeDesignError(
       ErrorCode.EXPORT_TOO_LARGE,
       `Export size (${(size / 1024 / 1024).toFixed(1)}MB) exceeds maximum (${(maxSize / 1024 / 1024).toFixed(1)}MB). Try reducing scale or selecting a smaller subtree.`,
       { size, maxSize }

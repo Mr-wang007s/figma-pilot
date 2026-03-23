@@ -1,5 +1,5 @@
 /**
- * Shape node creators — Rectangle, Ellipse, Polygon, Star, Line, Vector.
+ * Shape node creators — Rectangle, Ellipse, Polygon, Star, Line, Vector, SVG.
  * These share DefaultShapeMixin properties.
  */
 
@@ -37,6 +37,25 @@ export async function createLineNode(props: Record<string, unknown>): Promise<Li
 
 export async function createVectorNode(props: Record<string, unknown>): Promise<VectorNode> {
   const node = figma.createVector();
+  await applyBaseProps(node, props);
+  return node;
+}
+
+/**
+ * Create a node from an SVG string using figma.createNodeFromSvg().
+ * The SVG content is passed via the `svg` property in props.
+ * Returns a FrameNode containing the parsed SVG paths.
+ */
+export async function createSvgNode(props: Record<string, unknown>): Promise<FrameNode> {
+  const svgString = props.svg as string;
+  if (!svgString || typeof svgString !== 'string') {
+    throw Object.assign(
+      new Error('SVG node requires an "svg" property containing a valid SVG string'),
+      { code: 'INVALID_PARAMS' }
+    );
+  }
+
+  const node = figma.createNodeFromSvg(svgString);
   await applyBaseProps(node, props);
   return node;
 }

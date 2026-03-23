@@ -432,6 +432,17 @@ async function createNode(type: string, props: Record<string, unknown>): Promise
       break;
     }
     case 'VECTOR': node = figma.createVector(); break;
+    case 'SVG': {
+      const svgString = props.svg as string;
+      if (!svgString || typeof svgString !== 'string') {
+        throw Object.assign(
+          new Error('SVG node requires an "svg" property containing a valid SVG string'),
+          { code: 'INVALID_PARAMS' }
+        );
+      }
+      node = figma.createNodeFromSvg(svgString);
+      break;
+    }
     case 'COMPONENT': node = figma.createComponent(); break;
     default: node = figma.createFrame(); break;
   }
@@ -442,7 +453,7 @@ async function createNode(type: string, props: Record<string, unknown>): Promise
 
 async function applyProps(node: SceneNode, props: Record<string, unknown>): Promise<void> {
   for (const [key, value] of Object.entries(props)) {
-    if (key === 'type') continue; // Skip type, handled during creation
+    if (key === 'type' || key === 'svg' || key === 'ref' || key === 'children') continue; // Skip, handled during creation
     try {
       switch (key) {
         case 'x': (node as LayoutMixin).x = value as number; break;

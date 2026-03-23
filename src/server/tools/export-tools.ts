@@ -9,7 +9,7 @@ import { EXPORT_TIMEOUT } from '../../shared/constants.js';
 
 /** Save base64 binary data to a temp file and return its path */
 function saveExportToFile(base64: string, format: string): string {
-  const dir = join(tmpdir(), 'figma-pilot-exports');
+  const dir = join(tmpdir(), 'vibe-design-exports');
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
   const ext = format.toLowerCase();
   const filename = `export-${Date.now()}.${ext}`;

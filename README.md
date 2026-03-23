@@ -1,31 +1,45 @@
-# figma-pilot
+# vibe-design
 
-AI-driven Figma design control via the Model Context Protocol (MCP).
+AI-driven design control via the Model Context Protocol (MCP).
 
-figma-pilot lets AI agents (Claude Code, Cursor, etc.) programmatically read, create, and modify Figma designs through a set of 14 high-level MCP tools.
+vibe-design lets AI agents (Claude Code, Cursor, etc.) programmatically read, create, and modify designs through a set of 14 high-level MCP tools. Supports Figma today, with MasterGo, Pixso and more design platforms coming soon.
 
 ## Architecture
 
 ```
-AI Agent (Claude Code / Cursor / etc.)
-  | stdio (MCP Protocol)
-MCP Server (src/server/)
-  | WebSocket client
-WebSocket Relay (src/relay/, port 3055)
-  | WebSocket server
-Figma Plugin (src/plugin/)
-  | Figma Plugin API
-Figma Canvas
+                  ┌─────────────────────────────────┐
+                  │  AI Agent (Claude Code / Cursor) │
+                  └──────────┬──────────────────────┘
+                             │
+              ┌──────────────┴──────────────┐
+              │ stdio                       │ HTTP SSE
+              ▼                             ▼
+    ┌──────────────────┐          ┌──────────────────┐
+    │   apps/local     │          │   apps/cloud     │
+    │ (MCP + embedded  │          │ (NestJS + MCP +  │
+    │  Relay, 1进程)   │          │  Relay + Token)  │
+    └────────┬─────────┘          └────────┬─────────┘
+             │ ws://localhost:3055          │ wss://host/ws/:token
+             ▼                             ▼
+    ┌──────────────────────────────────────────────┐
+    │              Design Plugin                   │
+    │       (Figma / MasterGo / Pixso Plugin API)  │
+    └──────────────────────────────────────────────┘
 ```
 
-Three independently-runnable processes communicate over WebSocket with channel-based routing. The relay decouples the MCP server and Figma plugin lifecycles - either side can restart without losing the other.
+**两种运行模式：**
+
+- **Local** — 本地一键启动，内嵌 Relay + MCP Server + stdio，一个进程搞定
+- **Cloud** — 云端 NestJS 服务，HTTP SSE MCP + WebSocket Relay + Token 认证，适合团队/远程使用
+
+两种模式共享相同的核心库 (`packages/`)，保证功能一致。
 
 ## Quick Start
 
 ### Prerequisites
 
 - Node.js >= 18
-- Figma Desktop app
+- Figma Desktop app (or MasterGo / Pixso in the future)
 
 ### Build
 
@@ -34,61 +48,107 @@ npm install
 npm run build
 ```
 
-### Run
+### Local Mode（推荐个人使用）
 
-**Option 1: Start script**
-
-```bash
-npm start
-# or: bash scripts/start.sh
-```
-
-This starts the relay, then prints instructions for connecting the MCP server and Figma plugin.
-
-**Option 2: Manual start**
+一条命令即可启动，内嵌 Relay，无需额外进程：
 
 ```bash
-# Terminal 1: Start the relay
-node dist/relay/index.js
+# 从源码运行
+node apps/local/dist/index.js
 
-# Terminal 2: MCP server (used by AI agent, not run manually)
-# Configure your AI tool to run: node dist/server/index.js
+# 或全局安装后
+npm install -g @vibe-design/local-app
+vibe-design
 ```
 
-**Option 3: Dev mode (auto-rebuild on changes)**
+#### Configure Your AI Tool
+
+**Claude Code** (`~/.claude.json`):
+
+```json
+{
+  "mcpServers": {
+    "vibe-design": {
+      "command": "node",
+      "args": ["/path/to/vibe-design/apps/local/dist/index.js"]
+    }
+  }
+}
+```
+
+**Cursor** (`.cursor/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "vibe-design": {
+      "command": "node",
+      "args": ["/path/to/vibe-design/apps/local/dist/index.js"]
+    }
+  }
+}
+```
+
+安装后可直接使用全局命令：
+
+```json
+{
+  "mcpServers": {
+    "vibe-design": {
+      "command": "vibe-design"
+    }
+  }
+}
+```
+
+### Cloud Mode（团队/远程使用）
+
+适合多人协作或远程开发环境：
 
 ```bash
-npm run dev
+# 本地启动
+cd apps/cloud
+cp .env.example .env
+npm run start
+
+# Docker 部署
+docker build -f apps/cloud/Dockerfile -t vibe-design-cloud .
+docker run -p 3000:3000 vibe-design-cloud
 ```
+
+**Cloud 环境变量：**
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `PORT` | `3000` | HTTP/WebSocket 服务端口 |
+| `NODE_ENV` | `production` | 运行环境 |
+| `CORS_ORIGINS` | `*` | CORS 允许来源（逗号分隔） |
+
+**Cloud Endpoints：**
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /health` | 健康检查 |
+| `GET /token` | 获取 Token（Plugin 连接用） |
+| `POST /mcp/:token` | MCP 请求入口（AI Agent 调用） |
+| `GET /mcp/:token/sse` | MCP SSE 流（AI Agent 监听） |
+| `ws://host/ws/:token` | WebSocket Relay（Plugin 连接） |
 
 ### Connect the Figma Plugin
 
 1. Open Figma Desktop
 2. Go to **Plugins > Development > Import plugin from manifest...**
-3. Select `dist/plugin/manifest.json`
+3. Select `packages/plugin/manifest.json`
 4. Run the plugin from the Plugins menu
-5. The plugin UI will connect to `ws://localhost:3055` automatically
+5. **Local mode**: 插件自动连接 `ws://localhost:3055`
+6. **Cloud mode**: 插件连接 `wss://your-cloud-host/ws/:token`
 
-### Configure Your AI Tool
+## Environment Variables
 
-Add figma-pilot as an MCP server in your AI tool's configuration:
-
-**Claude Code** (`~/.claude.json` or project settings):
-
-```json
-{
-  "mcpServers": {
-    "figma-pilot": {
-      "command": "node",
-      "args": ["/path/to/figma-pilot/dist/server/index.js"],
-      "env": {
-        "FIGMA_PILOT_PORT": "3055",
-        "FIGMA_PILOT_CHANNEL": "default"
-      }
-    }
-  }
-}
-```
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `VIBE_DESIGN_PORT` | `3055` | WebSocket Relay 端口（local mode） |
+| `VIBE_DESIGN_CHANNEL` | `default` | 频道 ID，用于路由 |
 
 ## MCP Tools
 
@@ -97,9 +157,6 @@ Add figma-pilot as an MCP server in your AI tool's configuration:
 | Tool | Description |
 |------|-------------|
 | `batch_design` | Batch insert/update/replace/move/delete/clone operations using DSL syntax |
-| `set_variables` | Create, update, or delete design variables and collections |
-| `replace_matching_properties` | Global find-and-replace for design properties |
-| `set_viewport` | Set viewport position/zoom or zoom to a node |
 
 ### Query (Read)
 
@@ -107,30 +164,38 @@ Add figma-pilot as an MCP server in your AI tool's configuration:
 |------|-------------|
 | `batch_get` | Search nodes by pattern and/or read by ID with depth control |
 | `get_editor_state` | Current page, selection, viewport, file info |
+| `get_screenshot` | PNG screenshot of any node (base64) |
+| `snapshot_layout` | Layout analysis with overlap/clipping detection |
+
+### Style & Variables
+
+| Tool | Description |
+|------|-------------|
 | `get_variables` | All variable collections and values |
+| `set_variables` | Create, update, or delete design variables and collections |
 | `get_local_styles` | Local paint, text, effect, and grid styles |
 | `get_local_components` | Local components and their property definitions |
 
-### Analysis (Read)
+### Canvas
 
 | Tool | Description |
 |------|-------------|
-| `get_screenshot` | PNG screenshot of any node (base64) |
-| `snapshot_layout` | Layout analysis with overlap/clipping detection |
-| `search_unique_properties` | Audit unique colors, fonts, spacing values |
-| `find_empty_space` | Find empty canvas area in a direction |
+| `find_empty_space_on_canvas` | Find empty canvas area in a direction |
+| `search_all_unique_properties` | Audit unique colors, fonts, spacing values |
+| `replace_all_matching_properties` | Global find-and-replace for design properties |
 
-### Export (Read)
+### Export
 
 | Tool | Description |
 |------|-------------|
-| `export_node` | Export as PNG, SVG, or PDF with scale control |
+| `export_nodes` | Export as PNG, SVG, or PDF with scale control |
+| `set_viewport` | Set viewport position/zoom or zoom to a node |
 
 ## batch_design DSL
 
 The `batch_design` tool accepts a DSL string where each line is an operation:
 
-```
+```javascript
 frame1=I(body, {type: "FRAME", x: 0, y: 0, width: 400, height: 300, name: "Card"})
 rect1=I(frame1, {type: "RECTANGLE", width: 400, height: 200, fills: [{type: "SOLID", color: {r: 0.95, g: 0.95, b: 0.95}}]})
 text1=I(frame1, {type: "TEXT", x: 20, y: 220, content: "Hello World", fontSize: 24})
@@ -157,55 +222,82 @@ M(copy1, {parentId: frame1, index: 0})
 - Max 25 operations per call
 - Operations roll back on failure
 
-## Environment Variables
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `FIGMA_PILOT_PORT` | `3055` | WebSocket relay port |
-| `FIGMA_PILOT_CHANNEL` | `default` | Channel ID for routing |
-
 ## Project Structure
 
 ```
-figma-pilot/
-├── src/
-│   ├── shared/           # Types, constants, protocol, errors
-│   ├── server/           # MCP server + 14 tool definitions
-│   │   ├── tools/        # Tool schemas and registration
-│   │   └── transport.ts  # WebSocket client to relay
-│   ├── relay/            # WebSocket relay server
-│   │   ├── channel.ts    # Channel-based routing
-│   │   ├── heartbeat.ts  # Connection health monitoring
-│   │   └── router.ts     # Message routing logic
-│   └── plugin/           # Figma plugin
-│       ├── handlers/     # 10 command handler modules
-│       ├── utils/        # Color, traversal, serializer, DSL parser
-│       ├── code.ts       # Plugin sandbox entry
-│       ├── ui.html       # Plugin UI (WebSocket bridge)
-│       └── manifest.json # Figma plugin manifest
-├── scripts/
-│   ├── start.sh          # Production start script
-│   ├── dev.ts            # Dev mode with file watching
-│   └── build-plugin.js   # esbuild config for plugin
-├── dist/                 # Build output
-├── package.json
-├── tsconfig.json
-└── tsup.config.ts
+vibe-design/
+├── apps/                              ← Runnable applications (entry points)
+│   ├── local/                         ← Local one-click (embedded Relay + stdio MCP)
+│   │   ├── src/index.ts               ←   Starts Relay + MCP Server in one process
+│   │   └── src/ws-transport.ts        ←   CommandSender via local WebSocket
+│   └── cloud/                         ← Cloud NestJS service
+│       ├── src/main.ts                ←   NestJS bootstrap + WebSocket setup
+│       ├── src/mcp/                   ←   HTTP SSE MCP (uses createVibeDesignServer)
+│       ├── src/bridge/                ←   Command forwarding (per-token sender)
+│       ├── src/relay/                 ←   WebSocket gateway (token-based routing)
+│       ├── src/token/                 ←   Token generation & validation
+│       └── src/health/                ←   Health check endpoint
+│
+├── packages/                          ← Core libraries (shared by apps)
+│   ├── shared/                        ←   Protocol, types, tool definitions, messaging
+│   ├── mcp-server/                    ←   MCP tool registration engine (transport-agnostic)
+│   │   ├── command-sender.ts          ←     CommandSender interface
+│   │   ├── create-server.ts           ←     createVibeDesignServer() factory
+│   │   └── tool-presets.ts            ←     Local/Cloud tool overrides
+│   ├── relay/                         ←   WebSocket Relay (embeddable library)
+│   │   ├── index.ts                   ←     startRelay() → RelayInstance
+│   │   ├── channel.ts                 ←     Channel-based message routing
+│   │   ├── heartbeat.ts              ←     Connection health monitoring
+│   │   └── router.ts                  ←     WebSocket message router
+│   └── plugin/                        ←   Figma plugin (runs inside Figma)
+│       ├── src/handlers/              ←     14 command handler modules
+│       ├── src/utils/                 ←     Color, traversal, serializer, DSL parser
+│       ├── src/code.ts                ←     Plugin sandbox entry
+│       └── src/ui.html                ←     Plugin UI (WebSocket bridge)
+│
+├── package.json                       ← Monorepo root (npm workspaces)
+├── turbo.json                         ← Turborepo build orchestration
+└── railway.json                       ← Railway deployment config
 ```
 
 ## Development
 
 ```bash
-# Dev mode (watches for changes, auto-rebuilds)
-npm run dev
+# Install all dependencies
+npm install
 
-# Manual builds
-npm run build          # Build everything
-npm run build:server   # Build server + relay only
-npm run build:plugin   # Build plugin only
+# Build everything (shared → relay + mcp-server → local + cloud + plugin)
+npm run build
+
+# Build individual packages
+npm run build:shared
+npm run build:relay
+npm run build:mcp-server
+npm run build:plugin
+npm run build:local
+npm run build:cloud
 
 # Type checking
 npm run typecheck
+```
+
+## Deployment
+
+### Railway
+
+The project includes `railway.json` configured for `apps/cloud`:
+
+```bash
+# Deploys automatically via Railway CI/CD
+# Build: npm install && npm run build
+# Start: node apps/cloud/dist/main.js
+```
+
+### Docker
+
+```bash
+docker build -f apps/cloud/Dockerfile -t vibe-design-cloud .
+docker run -p 3000:3000 vibe-design-cloud
 ```
 
 ## License

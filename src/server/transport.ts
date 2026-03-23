@@ -20,11 +20,11 @@ import type {
   ProgressMessage,
 } from '../shared/protocol.js';
 import { CommandType } from '../shared/types.js';
-import { FigmaPilotError, ErrorCode } from '../shared/errors.js';
+import { VibeDesignError, ErrorCode } from '../shared/errors.js';
 
 interface PendingRequest {
   resolve: (data: unknown) => void;
-  reject: (error: FigmaPilotError) => void;
+  reject: (error: VibeDesignError) => void;
   timer: ReturnType<typeof setTimeout>;
   chunks?: Map<number, string>;
   totalChunks?: number;
@@ -65,7 +65,7 @@ export class WsTransport {
 
         this.ws.on('close', () => {
           console.error('[Transport] Disconnected from relay');
-          this.rejectAllPending(FigmaPilotError.disconnected());
+          this.rejectAllPending(VibeDesignError.disconnected());
           if (!this.closed) {
             this.scheduleReconnect();
           }
@@ -73,7 +73,7 @@ export class WsTransport {
 
         this.ws.on('error', (err) => {
           console.error('[Transport] WebSocket error:', err.message);
-          reject(new FigmaPilotError(ErrorCode.DISCONNECTED, err.message));
+          reject(new VibeDesignError(ErrorCode.DISCONNECTED, err.message));
         });
       } catch (err) {
         reject(err);
@@ -94,7 +94,7 @@ export class WsTransport {
     timeout?: number
   ): Promise<unknown> {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
-      throw FigmaPilotError.disconnected();
+      throw VibeDesignError.disconnected();
     }
 
     const msg = createCommand(this.channelId, command, params);
@@ -105,7 +105,7 @@ export class WsTransport {
     return new Promise<unknown>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(msg.id);
-        reject(FigmaPilotError.timeout(`Command ${command} timed out after ${effectiveTimeout}ms`));
+        reject(VibeDesignError.timeout(`Command ${command} timed out after ${effectiveTimeout}ms`));
       }, effectiveTimeout);
 
       this.pending.set(msg.id, { resolve, reject, timer });
@@ -141,7 +141,7 @@ export class WsTransport {
           const req = this.pending.get(errMsg.requestId)!;
           clearTimeout(req.timer);
           this.pending.delete(errMsg.requestId);
-          req.reject(new FigmaPilotError(errMsg.error.code as ErrorCode, errMsg.error.message));
+          req.reject(new VibeDesignError(errMsg.error.code as ErrorCode, errMsg.error.message));
         }
         break;
       }
@@ -159,7 +159,7 @@ export class WsTransport {
       req.resolve(message.data);
     } else {
       req.reject(
-        new FigmaPilotError(
+        new VibeDesignError(
           (message.error?.code as ErrorCode) || ErrorCode.INTERNAL_ERROR,
           message.error?.message || 'Unknown error',
           message.error?.details
@@ -189,7 +189,7 @@ export class WsTransport {
       for (let i = 0; i < req.totalChunks!; i++) {
         const part = req.chunks.get(i);
         if (!part) {
-          req.reject(FigmaPilotError.chunkError(`Missing chunk ${i}`));
+          req.reject(VibeDesignError.chunkError(`Missing chunk ${i}`));
           return;
         }
         parts.push(part);
@@ -216,7 +216,7 @@ export class WsTransport {
     }
   }
 
-  private rejectAllPending(error: FigmaPilotError): void {
+  private rejectAllPending(error: VibeDesignError): void {
     for (const [id, req] of this.pending) {
       clearTimeout(req.timer);
       req.reject(error);
@@ -246,7 +246,7 @@ export class WsTransport {
 
   close(): void {
     this.closed = true;
-    this.rejectAllPending(FigmaPilotError.disconnected('Transport closing'));
+    this.rejectAllPending(VibeDesignError.disconnected('Transport closing'));
     if (this.ws) {
       this.ws.close();
       this.ws = null;

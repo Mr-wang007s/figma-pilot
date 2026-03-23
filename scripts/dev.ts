@@ -8,7 +8,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, '..');
 const srcDir = resolve(root, 'src');
 
-const PORT = process.env.FIGMA_PILOT_PORT || '3055';
+const PORT = process.env.VIBE_DESIGN_PORT || '3055';
 
 let relayProcess: ChildProcess | null = null;
 let buildTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -121,7 +121,7 @@ async function startRelay() {
 
   log('relay', `Starting relay on port ${PORT}...`);
   relayProcess = spawn('node', [resolve(root, 'dist/relay/index.js')], {
-    env: { ...process.env, FIGMA_PILOT_PORT: PORT },
+    env: { ...process.env, VIBE_DESIGN_PORT: PORT },
     stdio: ['ignore', 'inherit', 'inherit'],
   });
 
@@ -144,7 +144,7 @@ function debouncedRebuild() {
 }
 
 async function main() {
-  log('dev', '=== figma-pilot dev mode ===');
+  log('dev', '=== vibe-design dev mode ===');
   log('dev', `Watching ${srcDir} for changes...`);
 
   const ok = await build();
