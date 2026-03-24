@@ -109,11 +109,9 @@ export function renderMcpConfig(): void {
     ? cloudBaseUrl + '/mcp/' + currentToken
     : cloudBaseUrl + '/mcp/<token>';
 
-  let html = '<span class="json-bracket">{</span>\n';
-  html += '  <span class="json-key">"mcpServers"</span>: <span class="json-bracket">{</span>\n';
-  html += '    <span class="json-key">"design-pilot"</span>: <span class="json-bracket">{</span>\n';
-  html += '      <span class="json-key">"url"</span>: <span class="json-url">"' + escapeHtml(mcpUrl) + '"</span>\n';
-  html += '    <span class="json-bracket">}</span>\n';
+  let html = '<span class="json-key">"mcpServers"</span>: <span class="json-bracket">{</span>\n';
+  html += '  <span class="json-key">"design-pilot"</span>: <span class="json-bracket">{</span>\n';
+  html += '    <span class="json-key">"url"</span>: <span class="json-url">"' + escapeHtml(mcpUrl) + '"</span>\n';
   html += '  <span class="json-bracket">}</span>\n';
   html += '<span class="json-bracket">}</span>';
   codeEl.innerHTML = html;
@@ -125,11 +123,15 @@ function getConfigText(): string {
     ? cloudBaseUrl + '/mcp/' + currentToken
     : cloudBaseUrl + '/mcp/<token>';
 
-  return JSON.stringify({
+  const configObj = {
     mcpServers: {
       'design-pilot': { url: mcpUrl },
     },
-  }, null, 2);
+  };
+  return JSON.stringify(configObj, null, 2)
+    .replace(/^\{[\n\r]*/, '')
+    .replace(/[\n\r]*\}$/, '')
+    .replace(/^  /gm, '');
 }
 
 export async function copyConfig(): Promise<void> {

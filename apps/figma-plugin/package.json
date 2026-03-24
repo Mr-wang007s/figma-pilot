@@ -1,16 +1,17 @@
 {
   "name": "@vibe-design/figma-plugin",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Figma Plugin for vibe-design — design automation powered by AI agents",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "npm run dev:ui & npm run dev:code",
-    "dev:ui": "vite build --watch",
+    "dev:ui": "vite build --watch --mode development",
     "dev:code": "node scripts/build-code.js --watch",
-    "build": "npm run build:ui && npm run build:code",
+    "build": "npm run sync:changelog && npm run build:ui && npm run build:code",
     "build:ui": "vite build",
     "build:code": "node scripts/build-code.js",
+    "sync:changelog": "tsx ../../scripts/sync-changelog.ts || true",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist"
   },

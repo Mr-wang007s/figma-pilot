@@ -14,6 +14,10 @@ COPY packages/mcp-server/package.json packages/mcp-server/
 COPY packages/mcp-server/tsup.config.ts packages/mcp-server/
 COPY apps/server/package.json apps/server/
 
+# Install build tools for native modules (better-sqlite3)
+RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ && \
+    rm -rf /var/lib/apt/lists/*
+
 # Install all dependencies (including devDependencies for build)
 # Use --legacy-peer-deps for compat; force install esbuild to ensure
 # the correct platform-specific binary is available (package-lock.json
@@ -55,7 +59,14 @@ COPY --from=builder /app/apps/server/package.json apps/server/
 COPY --from=builder /app/apps/server/dist/ apps/server/dist/
 
 # Install production dependencies only
-RUN npm ci --legacy-peer-deps --omit=dev --workspace=apps/server --workspace=packages/mcp-server --workspace=packages/shared
+# better-sqlite3 requires node-gyp build tools for native binding
+RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ && \
+    npm ci --legacy-peer-deps --omit=dev --workspace=apps/server --workspace=packages/mcp-server --workspace=packages/shared && \
+    apt-get purge -y python3 make g++ && apt-get autoremove -y && rm -rf /var/lib/apt/lists/*
+
+# Create persistent data directory for SQLite
+RUN mkdir -p /app/data && chown -R node:node /app/data
+ENV TOKEN_DB_PATH=/app/data/tokens.db
 
 # Expose port
 EXPOSE 3000
