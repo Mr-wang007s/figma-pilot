@@ -19,3 +19,6 @@ export { SERVER_INSTRUCTIONS } from './instructions.js';
 // Messaging (pending request manager)
 export { PendingRequestManager } from './messaging/index.js';
 export type { PendingRequest } from './messaging/index.js';
+
+// Tool schema converter (Zod → JSON Schema for LLM function calling)
+export { zodToFunctionSchema, toFunctionDefinitions } from './tool-schema-converter.js';

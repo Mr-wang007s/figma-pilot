@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Inject, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { encodeToken, decodeToken, peekToken, isValidTokenFormat } from './token-codec.js';
 import type { DecodedToken } from './token-codec.js';
 import { TokenStore } from './token.store.js';
@@ -42,7 +42,7 @@ export class TokenService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(TokenService.name);
   private readonly tokens = new Map<string, TokenInfo>();
 
-  constructor(private readonly store: TokenStore) {}
+  constructor(@Inject(TokenStore) private readonly store: TokenStore) {}
 
   onModuleInit(): void {
     // Clean expired tokens (inactive > 30 days)

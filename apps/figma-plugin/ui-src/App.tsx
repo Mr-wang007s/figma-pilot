@@ -1,9 +1,10 @@
+import { useState } from 'react';
 import { usePluginStore } from './hooks/use-plugin-store';
-import { DevToolbar } from './components/DevToolbar';
-import { ConnectionCard } from './components/ConnectionCard';
-import { McpConfigCard } from './components/McpConfigCard';
-import { ActivityLog } from './components/ActivityLog';
 import { AmbientGlow } from './components/AmbientGlow';
+import { TabBar } from './components/TabBar';
+import { ChatPanel } from './components/ChatPanel';
+import { McpPanel } from './components/McpPanel';
+import type { TabId } from './components/TabBar';
 
 export default function App() {
   const {
@@ -16,37 +17,31 @@ export default function App() {
     setCustomUrl,
   } = usePluginStore();
 
+  const [activeTab, setActiveTab] = useState<TabId>('chat');
+
   return (
     <div className="relative flex flex-1 flex-col overflow-hidden">
       <AmbientGlow status={state.status} />
 
-      <div className="relative z-10 flex flex-1 flex-col gap-2 overflow-y-auto p-3">
-        {state.isDevMode && (
-          <DevToolbar
-            currentUrl={state.cloudBaseUrl}
-            onApply={setCustomUrl}
+      <div className="relative z-10 flex flex-1 flex-col overflow-hidden">
+        <TabBar activeTab={activeTab} onTabChange={setActiveTab} />
+
+        {activeTab === 'chat' ? (
+          <ChatPanel
+            token={state.currentToken}
+            baseUrl={state.cloudBaseUrl}
+            isDevMode={state.isDevMode}
+          />
+        ) : (
+          <McpPanel
+            state={state}
+            mcpUrl={mcpUrl}
+            onToggleConnection={toggleConnection}
+            onCopyConfig={copyConfig}
+            onClearLog={clearLog}
+            onSetCustomUrl={setCustomUrl}
           />
         )}
-
-        <ConnectionCard
-          status={state.status}
-          editorInfo={state.editorInfo}
-          cmdTotal={state.cmdTotal}
-          errTotal={state.errTotal}
-          uptime={state.uptime}
-          onToggle={toggleConnection}
-        />
-
-        <McpConfigCard
-          mcpUrl={mcpUrl}
-          isCopied={state.isCopied}
-          onCopy={copyConfig}
-        />
-
-        <ActivityLog
-          entries={state.logEntries}
-          onClear={clearLog}
-        />
       </div>
     </div>
   );
