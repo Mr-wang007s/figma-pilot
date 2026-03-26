@@ -5,6 +5,7 @@ import { TabBar } from './components/TabBar';
 import { DevToolbar } from './components/DevToolbar';
 import { ChatPanel } from './components/ChatPanel';
 import { McpPanel } from './components/McpPanel';
+import { ResizeHandle } from './components/ResizeHandle';
 import type { TabId } from './components/TabBar';
 
 export default function App() {
@@ -22,6 +23,7 @@ export default function App() {
   return (
     <div className="relative flex flex-1 flex-col overflow-hidden">
       <AmbientGlow status={state.status} />
+      <ResizeHandle />
 
       <div className="relative z-10 flex flex-1 flex-col overflow-hidden">
         <TabBar activeTab={activeTab} onTabChange={setActiveTab} />
