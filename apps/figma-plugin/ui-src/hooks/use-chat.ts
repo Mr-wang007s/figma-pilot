@@ -1,5 +1,5 @@
-import { useReducer, useCallback, useRef } from 'react';
-import { sendChatMessage, cancelChatRequest } from '../agent-manager';
+import { useReducer, useCallback, useRef, useState, useEffect } from 'react';
+import { sendChatMessage, cancelChatRequest, checkAgentHealth } from '../agent-manager';
 import type { AgentSSEEvent, LayoutProblem } from '@vibe-design/shared';
 
 // ── Types ──────────────────────────────────────────
@@ -231,6 +231,34 @@ interface UseChatOptions {
 export function useChat({ token, baseUrl }: UseChatOptions) {
   const [state, dispatch] = useReducer(reducer, initialState);
   const conversationIdRef = useRef<string | null>(null);
+  const [isServiceReachable, setIsServiceReachable] = useState(false);
+  const healthAbortRef = useRef<AbortController | null>(null);
+
+  /* ── Health check: verify agent service is reachable ── */
+  useEffect(() => {
+    if (!token || !baseUrl) {
+      setIsServiceReachable(false);
+      return;
+    }
+
+    // Cancel previous health check
+    if (healthAbortRef.current) {
+      healthAbortRef.current.abort();
+    }
+
+    const controller = new AbortController();
+    healthAbortRef.current = controller;
+
+    checkAgentHealth(baseUrl, controller.signal).then((reachable) => {
+      if (!controller.signal.aborted) {
+        setIsServiceReachable(reachable);
+      }
+    });
+
+    return () => {
+      controller.abort();
+    };
+  }, [token, baseUrl]);
 
   const handleEvent = useCallback((event: AgentSSEEvent) => {
     switch (event.event) {
@@ -365,6 +393,7 @@ export function useChat({ token, baseUrl }: UseChatOptions) {
     isThinking: state.isThinking,
     conversationId: state.conversationId,
     turnInfo: state.turnInfo,
+    isServiceReachable,
     sendMessage,
     stopGeneration,
   };

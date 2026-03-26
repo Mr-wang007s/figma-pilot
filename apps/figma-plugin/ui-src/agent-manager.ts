@@ -11,7 +11,7 @@ interface SendChatMessageOptions {
   token: string;
   message: string;
   conversationId?: string;
-  config?: { model?: string };
+  config?: { model?: string; provider?: 'anthropic' | 'deepseek' };
   onEvent: (event: AgentSSEEvent) => void;
 }
 
@@ -113,6 +113,28 @@ export function cancelChatRequest(): void {
   if (currentAbortController) {
     currentAbortController.abort();
     currentAbortController = null;
+  }
+}
+
+// ── Health Check ───────────────────────────────────
+
+/**
+ * Check if the Agent service is reachable by sending a lightweight request.
+ * Returns true if the service responds, false otherwise.
+ * Supports cancellation via AbortSignal.
+ */
+export async function checkAgentHealth(
+  baseUrl: string,
+  signal?: AbortSignal,
+): Promise<boolean> {
+  try {
+    const resp = await fetch(`${baseUrl}/health`, {
+      method: 'GET',
+      signal,
+    });
+    return resp.ok;
+  } catch {
+    return false;
   }
 }
 

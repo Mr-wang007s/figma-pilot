@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { usePluginStore } from './hooks/use-plugin-store';
 import { AmbientGlow } from './components/AmbientGlow';
 import { TabBar } from './components/TabBar';
+import { DevToolbar } from './components/DevToolbar';
 import { ChatPanel } from './components/ChatPanel';
 import { McpPanel } from './components/McpPanel';
 import type { TabId } from './components/TabBar';
@@ -10,7 +11,6 @@ export default function App() {
   const {
     state,
     mcpUrl,
-    isLocalMode,
     clearLog,
     toggleConnection,
     copyConfig,
@@ -26,6 +26,16 @@ export default function App() {
       <div className="relative z-10 flex flex-1 flex-col overflow-hidden">
         <TabBar activeTab={activeTab} onTabChange={setActiveTab} />
 
+        {/* Global DevToolbar — single instance for both Chat and MCP */}
+        {state.isDevMode && (
+          <div className="px-3 pt-2">
+            <DevToolbar
+              currentUrl={state.cloudBaseUrl}
+              onApply={setCustomUrl}
+            />
+          </div>
+        )}
+
         {activeTab === 'chat' ? (
           <ChatPanel
             token={state.currentToken}
@@ -38,7 +48,6 @@ export default function App() {
             onToggleConnection={toggleConnection}
             onCopyConfig={copyConfig}
             onClearLog={clearLog}
-            onSetCustomUrl={setCustomUrl}
           />
         )}
       </div>
