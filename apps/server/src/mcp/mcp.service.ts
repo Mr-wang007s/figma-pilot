@@ -1,9 +1,10 @@
-import { Injectable, Inject, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Inject, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { SSEServerTransport } from '@modelcontextprotocol/sdk/server/sse.js';
 import type { Response } from 'express';
-import { createVibeDesignServer, getTools } from '@vibe-design/mcp-server';
+import { join } from 'node:path';
+import { createVibeDesignServer, getTools, SkillRegistry } from '@vibe-design/mcp-server';
 import { TokenService } from '../token/token.service.js';
 import { BridgeService } from '../bridge/bridge.service.js';
 
@@ -15,14 +16,21 @@ interface McpInstance {
 }
 
 @Injectable()
-export class McpService implements OnModuleDestroy {
+export class McpService implements OnModuleDestroy, OnModuleInit {
   private readonly instances = new Map<string, McpInstance>();
   private readonly tools = getTools();
+  private readonly skillRegistry = new SkillRegistry();
 
   constructor(
     @Inject(TokenService) private readonly tokenService: TokenService,
     @Inject(BridgeService) private readonly bridgeService: BridgeService,
   ) {}
+
+  onModuleInit() {
+    const skillsDir = join(process.cwd(), 'skills');
+    this.skillRegistry.loadFromDirectory(skillsDir);
+    console.log(`[MCP] Loaded ${this.skillRegistry.size} skill(s) for MCP tools`);
+  }
 
   onModuleDestroy() {
     for (const [, instance] of this.instances) {
@@ -50,6 +58,7 @@ export class McpService implements OnModuleDestroy {
       onBeforeToolCall: () => {
         this.tokenService.refreshLastSeen(token);
       },
+      skillRegistry: this.skillRegistry,
     });
 
     instance = {
@@ -125,6 +134,7 @@ export class McpService implements OnModuleDestroy {
       onBeforeToolCall: () => {
         this.tokenService.refreshLastSeen(token);
       },
+      skillRegistry: this.skillRegistry,
     });
 
     return { transport, server };

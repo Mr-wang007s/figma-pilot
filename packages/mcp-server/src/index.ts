@@ -22,3 +22,7 @@ export type { PendingRequest } from './messaging/index.js';
 
 // Tool schema converter (Zod → JSON Schema for LLM function calling)
 export { zodToFunctionSchema, toFunctionDefinitions } from './tool-schema-converter.js';
+
+// Skills system
+export { SkillRegistry } from './skills/index.js';
+export type { Skill, SkillSummary, ActivatedSkill, ContextType, SkillType } from './skills/index.js';

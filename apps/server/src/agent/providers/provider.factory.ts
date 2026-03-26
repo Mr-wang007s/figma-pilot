@@ -2,23 +2,23 @@ import { Injectable } from '@nestjs/common';
 import type { AgentConfig, AIProviderType } from '@vibe-design/shared';
 import type { AIProvider } from './provider.interface.js';
 import { AnthropicProvider } from './anthropic.provider.js';
-import { DeepSeekProvider } from './deepseek.provider.js';
+import { OpenAICompatProvider } from './openai-compat.provider.js';
 
 /**
  * Factory for creating AI Provider instances.
  *
- * NestJS Injectable — used by AgentService to get the right provider
- * based on user configuration. Caches instances per provider:apiKey:baseUrl
- * to avoid re-creating SDK clients unnecessarily.
+ * All models go through aicodewith relay (https://api.aicodewith.com).
+ * aicodewith uses "原生透传" — no format conversion:
+ *   - Claude models → Anthropic native API format (via @anthropic-ai/sdk)
+ *   - DeepSeek models → OpenAI-compatible format (via fetch)
+ *   - Future OpenAI/Gemini models → OpenAI-compatible format
+ *
+ * Caches instances per provider:apiKey:baseUrl to avoid re-creating clients.
  */
 @Injectable()
 export class AIProviderFactory {
   private readonly cache = new Map<string, AIProvider>();
 
-  /**
-   * Get or create an AIProvider based on agent config.
-   * Uses a cache key of `provider:apiKey:baseUrl` so the same user reuses their client.
-   */
   create(config: AgentConfig): AIProvider {
     const cacheKey = `${config.provider}:${config.apiKey}:${config.baseUrl ?? ''}`;
     const cached = this.cache.get(cacheKey);
@@ -33,9 +33,11 @@ export class AIProviderFactory {
     const apiKey = config.apiKey ?? '';
     switch (config.provider) {
       case 'anthropic':
+        // Claude models: Anthropic native Messages API
         return new AnthropicProvider(apiKey, config.baseUrl);
       case 'deepseek':
-        return new DeepSeekProvider(apiKey, config.baseUrl);
+        // DeepSeek models: OpenAI-compatible Chat Completions API
+        return new OpenAICompatProvider('deepseek', apiKey, config.baseUrl);
       default:
         throw new Error(`Unknown AI provider type: ${config.provider satisfies never}`);
     }

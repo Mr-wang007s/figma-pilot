@@ -323,17 +323,20 @@ export function useChat({ token, baseUrl }: UseChatOptions) {
       dispatch({ type: 'START_THINKING' });
 
       try {
-        // Only read model from localStorage — apiKey/provider/baseUrl are server-side
+        // Read model and provider from localStorage
         const model = (() => {
-          try { return localStorage.getItem('vibe-design-agent-model') ?? 'claude-sonnet-4-20250514'; } catch { return 'claude-sonnet-4-20250514'; }
+          try { return localStorage.getItem('vibe-design-agent-model') ?? 'deepseek-v3.2'; } catch { return 'deepseek-v3.2'; }
         })();
+        const provider = (() => {
+          try { return localStorage.getItem('vibe-design-agent-provider') ?? 'deepseek'; } catch { return 'deepseek'; }
+        })() as 'anthropic' | 'deepseek';
 
         await sendChatMessage({
           baseUrl,
           token,
           message,
           conversationId: conversationIdRef.current ?? undefined,
-          config: { model },
+          config: { model, provider },
           onEvent: handleEvent,
         });
       } catch (error) {

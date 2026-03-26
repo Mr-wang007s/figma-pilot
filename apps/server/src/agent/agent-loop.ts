@@ -1,5 +1,6 @@
+import { Logger } from '@nestjs/common';
 import type { ZodRawShape } from 'zod';
-import type { CommandSender, ToolDefinition } from '@vibe-design/mcp-server';
+import type { CommandSender, ToolDefinition, SkillRegistry } from '@vibe-design/mcp-server';
 import type {
   AgentContext,
   AgentSSEEvent,
@@ -13,7 +14,6 @@ import {
   MAX_CONSECUTIVE_FAILURES,
 } from '@vibe-design/shared';
 import type { AIProvider } from './providers/provider.interface.js';
-import { AGENT_INSTRUCTIONS } from './agent-instructions.js';
 import { executeToolCall, getFunctionDefinitions, toolResultToText } from './tool-adapter.js';
 import type { ContextInjector } from './context-injector.js';
 import type { AutoVerifier } from './auto-verifier.js';
@@ -35,12 +35,14 @@ import type { AutoVerifier } from './auto-verifier.js';
  * - MAX_CONSECUTIVE_FAILURES: Stop after N consecutive tool failures
  */
 export class AgentLoop {
+  private readonly logger = new Logger('AgentLoop');
   private readonly provider: AIProvider;
   private readonly sender: CommandSender;
   private readonly tools: ToolDefinition<ZodRawShape>[];
   private readonly functionDefs: FunctionDefinition[];
   private readonly contextInjector: ContextInjector | null;
   private readonly autoVerifier: AutoVerifier | null;
+  private readonly skillRegistry: SkillRegistry | null;
 
   constructor(
     provider: AIProvider,
@@ -48,6 +50,7 @@ export class AgentLoop {
     tools: ToolDefinition<ZodRawShape>[],
     contextInjector?: ContextInjector | null,
     autoVerifier?: AutoVerifier | null,
+    skillRegistry?: SkillRegistry | null,
   ) {
     this.provider = provider;
     this.sender = sender;
@@ -55,6 +58,7 @@ export class AgentLoop {
     this.functionDefs = getFunctionDefinitions(tools);
     this.contextInjector = contextInjector ?? null;
     this.autoVerifier = autoVerifier ?? null;
+    this.skillRegistry = skillRegistry ?? null;
   }
 
   /**
@@ -66,11 +70,16 @@ export class AgentLoop {
     let totalToolCalls = 0;
     let consecutiveFailures = 0;
 
+    this.logger.log(`[Loop] Starting. model=${context.config.model} messages=${messages.length} tools=${this.functionDefs.length}`);
+
     while (turnCount < MAX_AGENT_TURNS) {
       turnCount++;
+      this.logger.log(`[Loop] ── Turn ${turnCount}/${MAX_AGENT_TURNS} ──`);
       yield { event: 'turn_count', data: { current: turnCount, max: MAX_AGENT_TURNS } };
 
       // Call the LLM with streaming
+      this.logger.log(`[Loop] Calling LLM: model=${context.config.model} msgCount=${messages.length}`);
+      const llmStartTime = Date.now();
       const stream = this.provider.chatCompletion({
         model: context.config.model,
         messages,
@@ -103,6 +112,8 @@ export class AgentLoop {
           case 'tool_call': {
             const tc = { id: chunk.id, name: chunk.name, arguments: chunk.arguments };
             pendingToolCalls.set(chunk.id, tc);
+            this.logger.log(`[Stream] tool_call: id=${chunk.id} name=${chunk.name} args_len=${chunk.arguments.length}`);
+            this.logger.debug(`[Stream] tool_call initial args: ${JSON.stringify(chunk.arguments)}`);
             break;
           }
 
@@ -110,12 +121,16 @@ export class AgentLoop {
             const existing = pendingToolCalls.get(chunk.id);
             if (existing) {
               existing.arguments += chunk.arguments;
+              this.logger.debug(`[Stream] tool_call_delta: id=${chunk.id} delta_len=${chunk.arguments.length} total_len=${existing.arguments.length}`);
+            } else {
+              this.logger.warn(`[Stream] tool_call_delta for unknown id=${chunk.id}`);
             }
             break;
           }
 
           case 'finish':
             finishReason = chunk.reason;
+            this.logger.log(`[Loop] LLM finish: reason=${chunk.reason} pendingToolCalls=${pendingToolCalls.size} textLen=${assistantText.length} elapsed=${Date.now() - llmStartTime}ms`);
             break;
         }
       }
@@ -140,6 +155,12 @@ export class AgentLoop {
       if (finishReason === 'tool_calls' && pendingToolCalls.size > 0) {
         const toolCallsList = Array.from(pendingToolCalls.values());
 
+        // Log all pending tool calls with their full arguments
+        for (const tc of toolCallsList) {
+          this.logger.log(`[ToolCall] ${tc.name} (id=${tc.id}) args_len=${tc.arguments.length}`);
+          this.logger.debug(`[ToolCall] ${tc.name} full arguments: ${JSON.stringify(tc.arguments)}`);
+        }
+
         // Enforce per-turn tool call limit
         const toExecute = toolCallsList.slice(0, MAX_TOOL_CALLS_PER_TURN);
 
@@ -163,6 +184,7 @@ export class AgentLoop {
           };
 
           // Execute the tool
+          this.logger.log(`[Loop] Executing tool: ${tc.name} (id=${tc.id.substring(0, 8)}...)`);
           const startTime = Date.now();
           const result = await executeToolCall(this.sender, toolCallInfo, this.tools);
           const duration = Date.now() - startTime;
@@ -170,6 +192,11 @@ export class AgentLoop {
 
           const resultText = toolResultToText(result);
           const isSuccess = !result.isError;
+
+          this.logger.log(`[Loop] Tool result: ${tc.name} ${isSuccess ? 'SUCCESS' : 'FAILED'} in ${duration}ms resultLen=${resultText.length}`);
+          if (!isSuccess) {
+            this.logger.warn(`[Loop] Tool error detail: ${resultText.substring(0, 200)}`);
+          }
 
           // Track consecutive failures
           if (isSuccess) {
@@ -190,11 +217,12 @@ export class AgentLoop {
           };
 
           // Add tool result to messages for the next LLM turn
-          messages.push({
+          const toolMessage: ChatMessage = {
             role: 'tool',
             content: resultText,
             tool_call_id: tc.id,
-          });
+          };
+          messages.push(toolMessage);
 
           // Phase 2: Auto-verify visual modifications
           if (isSuccess && this.autoVerifier?.isVisualModification(tc.name)) {
@@ -207,13 +235,12 @@ export class AgentLoop {
               }
 
               // Feed verification results back to LLM for self-correction
+              // IMPORTANT: Append to existing tool message instead of creating a new one.
+              // DeepSeek (and some other providers) reject multiple tool-role messages
+              // with the same tool_call_id.
               const verifyText = this.autoVerifier.formatForLLM(verifyResult);
               if (verifyText) {
-                messages.push({
-                  role: 'tool',
-                  content: verifyText,
-                  tool_call_id: tc.id,
-                });
+                toolMessage.content = (typeof toolMessage.content === 'string' ? toolMessage.content : '') + '\n\n' + verifyText;
               }
             } catch {
               // Verification failure is non-fatal — don't break the loop
@@ -242,6 +269,7 @@ export class AgentLoop {
       }
 
       // LLM finished without tool calls (or length-limited) — we're done
+      this.logger.log(`[Loop] ── Turn ${turnCount} DONE ── reason=${finishReason} totalToolCalls=${totalToolCalls}`);
       if (finishReason === 'length') {
         yield {
           event: 'error',
@@ -272,31 +300,74 @@ export class AgentLoop {
 
   /**
    * Build the initial messages array for the LLM.
+   *
+   * 3-layer System Prompt:
+   *   Layer 1: Base Skill (always-on) — role, methodology, rules, available skills
+   *   Layer 2: Active Skill (if any) — task workflow + design system context
+   *   Layer 3: Runtime Context — editor state, memory
    */
   private buildInitialMessages(context: AgentContext): ChatMessage[] {
     const messages: ChatMessage[] = [];
+    const sections: string[] = [];
 
-    // System prompt with agent instructions
-    let systemContent = AGENT_INSTRUCTIONS;
+    // ── Layer 1: Base Skill (always-on) ──────────────────
+    const alwaysOnSkills = this.skillRegistry?.getAlwaysOnSkills() ?? [];
+    if (alwaysOnSkills.length > 0) {
+      for (const skill of alwaysOnSkills) {
+        let instructions = skill.instructions;
+        // Replace {{SKILLS_LIST}} placeholder with actual skills list
+        if (instructions.includes('{{SKILLS_LIST}}')) {
+          const taskSkills = this.skillRegistry?.list().filter((s) => s.type === 'task') ?? [];
+          const skillsList = taskSkills.length > 0
+            ? taskSkills.map((s) => `- **${s.name}** (id: \`${s.id}\`): ${s.description}`).join('\n')
+            : '(No task skills available)';
+          instructions = instructions.replace('{{SKILLS_LIST}}', skillsList);
+        }
+        sections.push(instructions);
+      }
+    } else {
+      // Fallback: no skills loaded — use a minimal prompt
+      sections.push('You are a Figma Design Agent. Use the available tools to help users create and modify designs.');
+    }
 
+    // ── Layer 2: Active Skill (explicit /command activation) ──
+    const activated = context.activatedSkill;
+    if (activated) {
+      sections.push(`## Active Skill: ${activated.skill.name}\n\n${activated.skill.instructions}`);
+
+      if (activated.designContext) {
+        const ctxParts: string[] = ['## Design System Context (pre-loaded)'];
+        if (activated.designContext.components) {
+          ctxParts.push(`### Components\n\`\`\`json\n${JSON.stringify(activated.designContext.components, null, 2)}\n\`\`\``);
+        }
+        if (activated.designContext.variables) {
+          ctxParts.push(`### Variables\n\`\`\`json\n${JSON.stringify(activated.designContext.variables, null, 2)}\n\`\`\``);
+        }
+        if (activated.designContext.styles) {
+          ctxParts.push(`### Styles\n\`\`\`json\n${JSON.stringify(activated.designContext.styles, null, 2)}\n\`\`\``);
+        }
+        sections.push(ctxParts.join('\n\n'));
+      }
+    }
+
+    // ── Layer 3: Runtime Context ─────────────────────────
     // Inject memory if available
     if (context.memories?.length) {
       const memorySection = context.memories
         .map((m) => `- [${m.category}] ${m.content}`)
         .join('\n');
-      systemContent += `\n\n## User Preferences (from memory)\n${memorySection}`;
+      sections.push(`## User Preferences (from memory)\n${memorySection}`);
     }
 
-    // Inject editor state if available (Phase 2: use ContextInjector formatting)
+    // Inject editor state if available
     if (context.editorState && this.contextInjector) {
       const editorContext = context.editorState as import('./context-injector.js').EditorContext;
-      systemContent += `\n\n${this.contextInjector.formatContextForPrompt(editorContext)}`;
+      sections.push(this.contextInjector.formatContextForPrompt(editorContext));
     } else if (context.editorState) {
-      // Fallback: raw JSON injection
-      systemContent += `\n\n## Current Editor State\n\`\`\`json\n${JSON.stringify(context.editorState, null, 2)}\n\`\`\``;
+      sections.push(`## Current Editor State\n\`\`\`json\n${JSON.stringify(context.editorState, null, 2)}\n\`\`\``);
     }
 
-    messages.push({ role: 'system', content: systemContent });
+    messages.push({ role: 'system', content: sections.join('\n\n') });
 
     // Add conversation history
     for (const msg of context.messages) {

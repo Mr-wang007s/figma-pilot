@@ -15,10 +15,10 @@ export const DELETE_CONFIRM_THRESHOLD = 3;
 // ── Default AI Configuration ────────────────────────
 
 /** Default AI model */
-export const DEFAULT_MODEL = 'claude-sonnet-4-20250514';
+export const DEFAULT_MODEL = 'deepseek-v3.2';
 
 /** Default AI provider */
-export const DEFAULT_PROVIDER = 'anthropic' as const;
+export const DEFAULT_PROVIDER = 'deepseek' as const;
 
 /** Default base URL (AiCodeWith relay) */
 export const DEFAULT_BASE_URL = 'https://api.aicodewith.com';

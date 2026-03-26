@@ -7,7 +7,9 @@ interface ModelSelectorProps {
   onChange: (model: string) => void;
 }
 
-const models = PROVIDER_PRESETS[0].models;
+const allModels = PROVIDER_PRESETS.flatMap((p) =>
+  p.models.map((m) => ({ ...m, providerName: p.name, providerId: p.id }))
+);
 
 /**
  * Compact pill-shaped model selector for the ChatInput toolbar.
@@ -17,9 +19,8 @@ export function ModelSelector({ value, onChange }: ModelSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const currentModel = models.find((m) => m.id === value) ?? models[0];
+  const currentModel = allModels.find((m) => m.id === value) ?? allModels.find((m) => m.isDefault) ?? allModels[0];
 
-  // Close dropdown on outside click
   useEffect(() => {
     if (!isOpen) return;
     const handleClick = (e: MouseEvent) => {
@@ -34,9 +35,11 @@ export function ModelSelector({ value, onChange }: ModelSelectorProps) {
   const handleSelect = useCallback((modelId: string) => {
     onChange(modelId);
     setIsOpen(false);
-    // Persist to localStorage
     try {
       localStorage.setItem('vibe-design-agent-model', modelId);
+      // Also persist the provider so AgentService uses the right one
+      const selected = allModels.find((m) => m.id === modelId);
+      if (selected) localStorage.setItem('vibe-design-agent-provider', selected.providerId);
     } catch {
       // Figma sandbox may block localStorage
     }
@@ -44,7 +47,6 @@ export function ModelSelector({ value, onChange }: ModelSelectorProps) {
 
   return (
     <div ref={containerRef} className="relative">
-      {/* Pill trigger */}
       <button
         type="button"
         onClick={() => setIsOpen((v) => !v)}
@@ -55,22 +57,28 @@ export function ModelSelector({ value, onChange }: ModelSelectorProps) {
         <ChevronDown size={8} className={`transition ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
-      {/* Dropdown */}
       {isOpen && (
-        <div className="absolute bottom-full left-0 mb-1 w-48 rounded-lg border border-zinc-700/50 bg-zinc-900 py-1 shadow-xl">
-          {models.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => handleSelect(m.id)}
-              className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-[10px] transition hover:bg-zinc-800/60 ${
-                m.id === value ? 'text-blue-400' : 'text-zinc-400'
-              }`}
-            >
-              <span className={`h-1.5 w-1.5 rounded-full ${m.id === value ? 'bg-blue-400' : 'bg-transparent'}`} />
-              {m.displayName}
-              {m.isDefault && <span className="ml-auto text-[8px] text-zinc-600">默认</span>}
-            </button>
+        <div className="absolute bottom-full left-0 mb-1 w-52 rounded-lg border border-zinc-700/50 bg-zinc-900 py-1 shadow-xl">
+          {PROVIDER_PRESETS.map((provider) => (
+            <div key={provider.id}>
+              <div className="px-3 py-1 text-[8px] font-medium uppercase tracking-wider text-zinc-600">
+                {provider.name}
+              </div>
+              {provider.models.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => handleSelect(m.id)}
+                  className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-[10px] transition hover:bg-zinc-800/60 ${
+                    m.id === value ? 'text-blue-400' : 'text-zinc-400'
+                  }`}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${m.id === value ? 'bg-blue-400' : 'bg-transparent'}`} />
+                  {m.displayName}
+                  {m.isDefault && <span className="ml-auto text-[8px] text-zinc-600">默认</span>}
+                </button>
+              ))}
+            </div>
           ))}
         </div>
       )}

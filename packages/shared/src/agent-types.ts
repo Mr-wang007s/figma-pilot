@@ -172,6 +172,11 @@ export interface AgentContext {
   config: AgentConfig;
   editorState?: unknown;
   memories?: MemoryEntry[];
+  /** Activated Skill for this conversation turn (from /command or activate_skill tool) */
+  activatedSkill?: {
+    skill: { id: string; name: string; description: string; instructions: string };
+    designContext?: { components?: unknown; variables?: unknown; styles?: unknown };
+  };
 }
 
 // ── Conversation Types ──────────────────────────────

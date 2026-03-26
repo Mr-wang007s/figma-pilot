@@ -29,13 +29,25 @@ export interface ProviderPreset {
 export const PROVIDER_PRESETS: ProviderPreset[] = [
   {
     id: 'anthropic',
-    name: 'AiCodeWith',
+    name: 'AiCodeWith (Claude)',
     defaultBaseUrl: 'https://api.aicodewith.com',
     apiKeyPlaceholder: 'sk-acw-...',
     models: [
-      { id: 'claude-sonnet-4-20250514', displayName: 'Claude Sonnet 4', isDefault: true },
-      { id: 'claude-opus-4-20250514', displayName: 'Claude Opus 4' },
-      { id: 'claude-haiku-4-20250514', displayName: 'Claude Haiku 4' },
+      { id: 'claude-sonnet-4-6', displayName: 'Claude Sonnet 4.6' },
+      { id: 'claude-opus-4-6', displayName: 'Claude Opus 4.6' },
+      { id: 'claude-haiku-4-5-20251001', displayName: 'Claude Haiku 4.5' },
+    ],
+  },
+  {
+    id: 'deepseek',
+    name: 'AiCodeWith (DeepSeek)',
+    defaultBaseUrl: 'https://api.aicodewith.com',
+    apiKeyPlaceholder: 'sk-acw-...',
+    models: [
+      { id: 'deepseek-v3.2', displayName: 'DeepSeek V3.2', isDefault: true },
+      { id: 'deepseek-v3.2-fast', displayName: 'DeepSeek V3.2 Fast' },
+      { id: 'deepseek-v3-fast', displayName: 'DeepSeek V3 Fast' },
+      { id: 'deepseek-r1-0528', displayName: 'DeepSeek R1' },
     ],
   },
 ];

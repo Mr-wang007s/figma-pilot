@@ -116,6 +116,7 @@ export class RelayGateway implements OnModuleDestroy {
   sendToPlugin(token: string, data: string): boolean {
     const pluginWs = this.channelService.getPluginByToken(token);
     if (!pluginWs || pluginWs.readyState !== 1) {
+      console.warn(`[Relay] sendToPlugin FAILED: token=${token.substring(0, 8)}... pluginWs=${pluginWs ? `exists(readyState=${pluginWs.readyState})` : 'null'}`);
       return false;
     }
     pluginWs.send(data);

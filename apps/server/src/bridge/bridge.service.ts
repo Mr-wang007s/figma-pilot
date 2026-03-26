@@ -1,4 +1,4 @@
-import { Injectable, Inject, forwardRef, OnModuleInit } from '@nestjs/common';
+import { Injectable, Inject, forwardRef, OnModuleInit, Logger } from '@nestjs/common';
 import {
   DEFAULT_TIMEOUT,
   EXPORT_TIMEOUT,
@@ -14,6 +14,7 @@ import { RelayGateway } from '../relay/relay.gateway.js';
 
 @Injectable()
 export class BridgeService implements OnModuleInit {
+  private readonly logger = new Logger('BridgeService');
   private readonly pendingManager = new PendingRequestManager();
 
   constructor(
@@ -53,6 +54,8 @@ export class BridgeService implements OnModuleInit {
     params: Record<string, unknown> = {},
     timeout?: number,
   ): Promise<unknown> {
+    this.logger.log(`[Bridge] sendCommand: ${command} token=${token.substring(0, 8)}... params=${JSON.stringify(params).substring(0, 100)}`);
+
     const msg = createCommand(token, command, params);
     const effectiveTimeout = timeout ?? (
       command === CommandType.EXPORT_NODES ? EXPORT_TIMEOUT : DEFAULT_TIMEOUT
@@ -61,11 +64,14 @@ export class BridgeService implements OnModuleInit {
     // Try to send to plugin
     const sent = this.relayGateway.sendToPlugin(token, JSON.stringify(msg));
     if (!sent) {
+      this.logger.error(`[Bridge] DISCONNECTED: No plugin WS for token=${token.substring(0, 8)}... command=${command}`);
       throw new VibeDesignError(
         ErrorCode.DISCONNECTED,
         'No Figma plugin connected for this token. Please open the Figma Plugin and connect.',
       );
     }
+
+    this.logger.log(`[Bridge] Command sent via WS: ${command} (id=${msg.id.substring(0, 8)}...) timeout=${effectiveTimeout}ms`);
 
     return new Promise<unknown>((resolve, reject) => {
       this.pendingManager.register(msg.id, resolve, reject, effectiveTimeout, command);

@@ -1,8 +1,9 @@
-import { Injectable, Inject, Logger } from '@nestjs/common';
+import { Injectable, Inject, Logger, OnModuleInit } from '@nestjs/common';
 import { nanoid } from 'nanoid';
+import { join } from 'node:path';
 import type { ZodRawShape } from 'zod';
-import { getTools } from '@vibe-design/mcp-server';
-import type { ToolDefinition } from '@vibe-design/mcp-server';
+import { getTools, SkillRegistry } from '@vibe-design/mcp-server';
+import type { ToolDefinition, ActivatedSkill } from '@vibe-design/mcp-server';
 import type { AgentSSEEvent, AgentConfig, AgentContext, ChatMessage } from '@vibe-design/shared';
 import { DEFAULT_MODEL, DEFAULT_PROVIDER, DEFAULT_TEMPERATURE, DEFAULT_MAX_TOKENS, DEFAULT_BASE_URL } from '@vibe-design/shared';
 import { TokenService } from '../token/token.service.js';
@@ -25,9 +26,10 @@ import { AgentLoop } from './agent-loop.js';
  * In Phase 1 (MVP), conversation history is in-memory only.
  */
 @Injectable()
-export class AgentService {
+export class AgentService implements OnModuleInit {
   private readonly logger = new Logger(AgentService.name);
   private readonly tools: ToolDefinition<ZodRawShape>[];
+  readonly skillRegistry = new SkillRegistry();
 
   /**
    * In-memory conversation store (Phase 1 MVP).
@@ -55,6 +57,12 @@ export class AgentService {
     }
   }
 
+  onModuleInit() {
+    const skillsDir = join(process.cwd(), 'skills');
+    this.skillRegistry.loadFromDirectory(skillsDir);
+    this.logger.log(`Loaded ${this.skillRegistry.size} skill(s) from ${skillsDir}`);
+  }
+
   /**
    * Execute a single conversation turn.
    *
@@ -67,11 +75,14 @@ export class AgentService {
     conversationId?: string,
     config?: Partial<AgentConfig>,
   ): AsyncGenerator<AgentSSEEvent> {
+    this.logger.log(`[Turn] ── START ── token=${token.substring(0, 8)}... msg="${userMessage.substring(0, 50)}..."`);
+
     // Resolve or create conversation
     const convId = conversationId ?? nanoid();
     let conversation = this.conversations.get(convId);
 
     if (!conversation) {
+      this.logger.log(`[Turn] Creating new conversation: ${convId.substring(0, 8)}...`);
       conversation = {
         id: convId,
         token,
@@ -80,6 +91,8 @@ export class AgentService {
         updatedAt: Date.now(),
       };
       this.conversations.set(convId, conversation);
+    } else {
+      this.logger.log(`[Turn] Resuming conversation: ${convId.substring(0, 8)}... (${conversation.messages.length} existing messages)`);
     }
 
     // Add user message
@@ -97,7 +110,10 @@ export class AgentService {
       maxTokens: config?.maxTokens ?? DEFAULT_MAX_TOKENS,
     };
 
+    this.logger.log(`[Turn] Config: provider=${fullConfig.provider} model=${fullConfig.model} baseUrl=${fullConfig.baseUrl?.substring(0, 30)}... hasApiKey=${!!fullConfig.apiKey}`);
+
     if (!fullConfig.apiKey) {
+      this.logger.error('[Turn] No API key available');
       yield {
         event: 'error',
         data: { code: 'NO_API_KEY', message: 'API key is required. Please set BUILTIN_API_KEY environment variable or pass apiKey in config.' },
@@ -112,16 +128,43 @@ export class AgentService {
     // Create provider and sender
     const provider = this.providerFactory.create(fullConfig);
     const sender = this.bridgeService.createSenderForToken(token);
+    this.logger.log(`[Turn] Provider created: ${fullConfig.provider}. Sender created for token.`);
+
+    // Parse /command for explicit skill activation
+    let actualMessage = userMessage;
+    let activatedSkill: ActivatedSkill | undefined;
+
+    const commandMatch = userMessage.match(/^\/([a-zA-Z][a-zA-Z0-9-]*)\s*([\s\S]*)$/);
+    if (commandMatch) {
+      const skillId = commandMatch[1];
+      const remainder = commandMatch[2].trim();
+      const skill = this.skillRegistry.get(skillId);
+      if (skill) {
+        this.logger.log(`[Turn] Explicit skill activation: /${skillId}`);
+        try {
+          activatedSkill = await this.skillRegistry.activate(skillId, sender);
+          actualMessage = remainder || userMessage;
+        } catch (error) {
+          const msg = error instanceof Error ? error.message : String(error);
+          this.logger.warn(`[Turn] Skill activation failed: ${msg}`);
+        }
+      }
+    }
 
     // Phase 2: Gather editor context before starting the agent loop
+    this.logger.log('[Turn] ── Context gathering START ──');
     yield {
       event: 'context_loading',
       data: { message: 'Gathering editor state…' },
     };
 
     let editorState: unknown;
+    const contextStartTime = Date.now();
     const editorContext = await this.contextInjector.buildContext(sender);
+    const contextDuration = Date.now() - contextStartTime;
+
     if (editorContext) {
+      this.logger.log(`[Turn] Context gathered OK in ${contextDuration}ms. editorState keys=${Object.keys(editorContext.editorState).join(',')}`);
       editorState = editorContext;
       yield {
         event: 'context_update',
@@ -130,6 +173,8 @@ export class AgentService {
           selection: editorContext.selection,
         },
       };
+    } else {
+      this.logger.warn(`[Turn] Context gathering returned null in ${contextDuration}ms (plugin might be disconnected)`);
     }
 
     // Build agent context
@@ -139,12 +184,13 @@ export class AgentService {
       messages: [...conversation.messages],
       config: fullConfig,
       editorState,
+      activatedSkill,
     };
 
-    this.logger.log(`Starting agent turn for token=${token.substring(0, 8)}... conv=${convId.substring(0, 8)}...`);
+    this.logger.log(`[Turn] ── Agent Loop START ── messages=${context.messages.length} hasEditorState=${!!editorState} hasSkill=${!!activatedSkill}`);
 
     // Run the agent loop (pass autoVerifier and sender for post-tool verification)
-    const loop = new AgentLoop(provider, sender, this.tools, this.contextInjector, this.autoVerifier);
+    const loop = new AgentLoop(provider, sender, this.tools, this.contextInjector, this.autoVerifier, this.skillRegistry);
     let assistantResponse = '';
 
     try {
@@ -158,7 +204,7 @@ export class AgentService {
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      this.logger.error(`Agent loop error: ${message}`);
+      this.logger.error(`[Turn] Agent loop error: ${message}`);
       yield {
         event: 'error',
         data: { code: 'AGENT_ERROR', message },
@@ -177,6 +223,8 @@ export class AgentService {
       });
       conversation.updatedAt = Date.now();
     }
+
+    this.logger.log(`[Turn] ── END ── conv=${convId.substring(0, 8)}... responseLen=${assistantResponse.length}`);
   }
 
   /**
