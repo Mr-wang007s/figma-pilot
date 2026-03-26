@@ -190,11 +190,16 @@ function reducer(state: ChatState, action: ChatAction): ChatState {
         thinkingStartTime: Date.now(),
       };
 
-    case 'APPEND_THINKING':
+    case 'APPEND_THINKING': {
+      // Auto-start thinking if not already active (first thinking delta)
+      const shouldStart = !state.isThinking;
       return {
         ...state,
-        thinkingContent: state.thinkingContent + action.content,
+        isThinking: true,
+        thinkingStartTime: shouldStart ? Date.now() : state.thinkingStartTime,
+        thinkingContent: (shouldStart ? '' : state.thinkingContent) + action.content,
       };
+    }
 
     case 'STOP_THINKING': {
       const duration = state.thinkingStartTime ? Date.now() - state.thinkingStartTime : undefined;
@@ -267,8 +272,9 @@ export function useChat({ token, baseUrl }: UseChatOptions) {
         break;
 
       case 'thinking':
+        console.log('[useChat] thinking event:', event.data.done ? 'DONE' : `delta(${event.data.content?.length ?? 0} chars)`);
         if (!event.data.done) {
-          // Thinking delta — start or append
+          // Thinking delta — APPEND_THINKING auto-starts if needed
           if (event.data.content) {
             dispatch({ type: 'APPEND_THINKING', content: event.data.content });
           }
@@ -348,15 +354,15 @@ export function useChat({ token, baseUrl }: UseChatOptions) {
 
       dispatch({ type: 'ADD_USER_MESSAGE', content: message });
       dispatch({ type: 'START_STREAMING' });
-      dispatch({ type: 'START_THINKING' });
 
       try {
         // Read model and provider from localStorage
+        // Defaults must match ChatPanel's DEFAULT_MODEL to avoid UI/request mismatch
         const model = (() => {
-          try { return localStorage.getItem('vibe-design-agent-model') ?? 'deepseek-v3.2'; } catch { return 'deepseek-v3.2'; }
+          try { return localStorage.getItem('vibe-design-agent-model') ?? 'claude-sonnet-4-6'; } catch { return 'claude-sonnet-4-6'; }
         })();
         const provider = (() => {
-          try { return localStorage.getItem('vibe-design-agent-provider') ?? 'deepseek'; } catch { return 'deepseek'; }
+          try { return localStorage.getItem('vibe-design-agent-provider') ?? 'anthropic'; } catch { return 'anthropic'; }
         })() as 'anthropic' | 'deepseek';
 
         await sendChatMessage({

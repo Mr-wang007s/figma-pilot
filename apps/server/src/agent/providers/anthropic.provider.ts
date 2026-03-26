@@ -49,18 +49,40 @@ export class AnthropicProvider implements AIProvider {
     // Track whether current content block is a thinking block
     let isThinkingBlock = false;
 
-    const stream = this.client.messages.stream({
+    // Enable extended thinking for supported models
+    const supportsThinking = /claude-(sonnet|opus)-[4-9]/.test(params.model);
+    const maxTokens = params.maxTokens ?? 16000;
+
+    // Build request params — thinking requires temperature=1 (or omitted)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const requestParams: any = {
       model: params.model,
-      max_tokens: params.maxTokens ?? 4096,
-      temperature: params.temperature,
+      max_tokens: maxTokens,
       system,
       messages,
       tools: tools?.length ? tools : undefined,
-    });
+    };
+
+    if (supportsThinking) {
+      // Use budget_tokens mode: allocate ~60% of max_tokens for thinking
+      const budgetTokens = Math.max(1024, Math.floor(maxTokens * 0.6));
+      requestParams.thinking = {
+        type: 'enabled',
+        budget_tokens: budgetTokens,
+      };
+      // Extended thinking requires temperature=1 or unset
+      requestParams.temperature = 1;
+      console.log(`[AnthropicProvider] Extended thinking enabled: budget_tokens=${budgetTokens}, max_tokens=${maxTokens}`);
+    } else {
+      requestParams.temperature = params.temperature;
+    }
+
+    const stream = this.client.messages.stream(requestParams);
 
     for await (const event of stream) {
       switch (event.type) {
         case 'content_block_start': {
+          console.log('[AnthropicProvider] content_block_start:', event.content_block.type);
           if (event.content_block.type === 'tool_use') {
             currentToolId = event.content_block.id;
             isThinkingBlock = false;
@@ -79,6 +101,7 @@ export class AnthropicProvider implements AIProvider {
         }
 
         case 'content_block_delta': {
+          console.log('[AnthropicProvider] content_block_delta type:', event.delta.type);
           if (event.delta.type === 'text_delta') {
             yield { type: 'text_delta', content: event.delta.text };
           } else if (event.delta.type === 'input_json_delta') {
@@ -88,12 +111,14 @@ export class AnthropicProvider implements AIProvider {
               arguments: event.delta.partial_json,
             };
           } else if (event.delta.type === 'thinking_delta') {
+            console.log('[AnthropicProvider] thinking_delta, length:', event.delta.thinking?.length ?? 0);
             yield { type: 'thinking_delta', content: event.delta.thinking };
           }
           break;
         }
 
         case 'content_block_stop': {
+          console.log('[AnthropicProvider] content_block_stop, isThinkingBlock:', isThinkingBlock);
           if (isThinkingBlock) {
             yield { type: 'thinking_done' };
             isThinkingBlock = false;

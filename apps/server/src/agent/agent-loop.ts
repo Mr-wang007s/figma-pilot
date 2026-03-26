@@ -102,10 +102,12 @@ export class AgentLoop {
             break;
 
           case 'thinking_delta':
+            this.logger.debug(`[AgentLoop] thinking_delta, content length: ${chunk.content?.length ?? 0}`);
             yield { event: 'thinking', data: { content: chunk.content, done: false } };
             break;
 
           case 'thinking_done':
+            this.logger.debug('[AgentLoop] thinking_done');
             yield { event: 'thinking', data: { content: '', done: true } };
             break;
 

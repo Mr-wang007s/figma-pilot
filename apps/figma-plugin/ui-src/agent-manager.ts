@@ -169,6 +169,9 @@ function parseSSEMessage(raw: string): AgentSSEEvent | null {
 
   try {
     const data = JSON.parse(dataStr);
+    if (eventType === 'thinking') {
+      console.log('[AgentManager] SSE thinking event:', JSON.stringify(data));
+    }
     return { event: eventType, data } as AgentSSEEvent;
   } catch {
     console.warn('[AgentManager] Failed to parse SSE data:', dataStr);

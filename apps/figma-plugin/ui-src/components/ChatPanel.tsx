@@ -14,7 +14,7 @@ interface ChatPanelProps {
   baseUrl: string;
 }
 
-const DEFAULT_MODEL = 'claude-sonnet-4-20250514';
+const DEFAULT_MODEL = 'claude-sonnet-4-6';
 
 function readModel(): string {
   try {
