@@ -540,40 +540,47 @@ export function usePluginStore() {
     if (wasConnected) disconnect();
 
     const envCfg = ENV_CONFIG[env];
+    const prevToken = stateRef.current.currentToken;
+
     dispatch({ type: 'SET_ENV', payload: env });
     dispatch({ type: 'SET_CLOUD_URL', payload: envCfg.baseUrl });
-    dispatch({ type: 'SET_TOKEN', payload: null });
-
-    // Eagerly update stateRef so fetchToken reads the correct env/url
     stateRef.current = {
       ...stateRef.current,
       currentEnv: env,
       cloudBaseUrl: envCfg.baseUrl,
-      currentToken: null,
     };
 
-    // Restore per-env saved token (cloud mode only)
-    if (envCfg.mode === 'cloud') {
+    try { localStorage.setItem('vibe-design-env', env); } catch (_e) { /* ignore */ }
+    if (!silent) log(`Switched to ${envCfg.label} environment`, 'success');
+
+    if (envCfg.mode === 'local') {
+      // Local mode: Figma iframe blocks fetch() to localhost (CSP),
+      // so keep the current token and connect directly. The server's
+      // WebSocket handler will auto-register valid HMAC tokens.
+      if (prevToken) {
+        dispatch({ type: 'SET_TOKEN', payload: prevToken });
+        stateRef.current = { ...stateRef.current, currentToken: prevToken };
+        connectRef.current();
+      } else {
+        log('No token — connect to Production first, then switch to Local', 'error');
+      }
+    } else {
+      // Cloud mode: clear token, restore from localStorage, fetchToken + connect
+      dispatch({ type: 'SET_TOKEN', payload: null });
+      stateRef.current = { ...stateRef.current, currentToken: null };
       try {
         const savedToken = localStorage.getItem(`vibe-design-token-${env}`);
         if (savedToken && savedToken.startsWith('figma_')) {
           dispatch({ type: 'SET_TOKEN', payload: savedToken });
           stateRef.current = { ...stateRef.current, currentToken: savedToken };
         } else if (savedToken) {
-          // Discard legacy token with old prefix
           localStorage.removeItem(`vibe-design-token-${env}`);
         }
       } catch (_e) { /* ignore */ }
+      fetchToken().then(() => {
+        if (stateRef.current.currentToken) connectRef.current();
+      });
     }
-
-    try { localStorage.setItem('vibe-design-env', env); } catch (_e) { /* ignore */ }
-
-    if (!silent) log(`Switched to ${envCfg.label} environment`, 'success');
-
-    // Auto-connect: all modes need token first
-    fetchToken().then(() => {
-      if (stateRef.current.currentToken) connectRef.current();
-    });
   }, [disconnect, fetchToken, log]);
 
   /* ── Custom URL (dev mode) ── */
@@ -735,12 +742,28 @@ export function usePluginStore() {
       } catch (_e) { /* ignore */ }
     }
 
-    const envCfg = ENV_CONFIG[stateRef.current.currentEnv];
+    const initEnvCfg = ENV_CONFIG[stateRef.current.currentEnv];
 
-    // Init connect: all modes need token first
-    fetchToken().then(() => {
-      if (!cancelled && stateRef.current.currentToken) connectRef.current();
-    });
+    if (initEnvCfg && initEnvCfg.mode === 'local') {
+      // Local init: fetch token from production first, then connect to local
+      const savedLocalEnv = stateRef.current.currentEnv;
+      const prodCfg = ENV_CONFIG.production;
+      stateRef.current = { ...stateRef.current, currentEnv: 'production', cloudBaseUrl: prodCfg.baseUrl };
+      fetchToken().then(() => {
+        if (cancelled || !stateRef.current.currentToken) return;
+        // Restore local env with the production token
+        const localCfg = ENV_CONFIG[savedLocalEnv];
+        dispatch({ type: 'SET_ENV', payload: savedLocalEnv });
+        dispatch({ type: 'SET_CLOUD_URL', payload: localCfg.baseUrl });
+        stateRef.current = { ...stateRef.current, currentEnv: savedLocalEnv, cloudBaseUrl: localCfg.baseUrl };
+        connectRef.current();
+      });
+    } else {
+      // Cloud / custom: normal flow
+      fetchToken().then(() => {
+        if (!cancelled && stateRef.current.currentToken) connectRef.current();
+      });
+    }
 
     return () => {
       cancelled = true;

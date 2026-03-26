@@ -32,9 +32,15 @@ export class RelayGateway implements OnModuleDestroy {
 
   handleConnection(client: WebSocket, token: string): void {
     if (!this.tokenService.validateToken(token)) {
-      console.warn(`[Relay] Rejected connection: invalid token ${token.substring(0, 8)}...`);
-      client.close(4001, 'Invalid token');
-      return;
+      // Token not in memory — try auto-register by verifying HMAC signature.
+      // Handles: production token used on local server, or server restart.
+      const registered = this.tokenService.registerToken(token);
+      if (!registered) {
+        console.warn(`[Relay] Rejected connection: invalid token ${token.substring(0, 8)}...`);
+        client.close(4001, 'Invalid token');
+        return;
+      }
+      console.log(`[Relay] Auto-registered token via WebSocket: ${token.substring(0, 8)}...`);
     }
 
     console.log(`[Relay] Plugin connected with token ${token.substring(0, 8)}...`);
