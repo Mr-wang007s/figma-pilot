@@ -7,10 +7,12 @@ import { setupWebSocket } from './relay/ws-setup.js';
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
-  // Enable CORS — use `true` (reflect origin) when no restriction is set
-  const corsOrigins: boolean | string[] = process.env.CORS_ORIGINS
-    ? process.env.CORS_ORIGINS.split(',').map((s) => s.trim())
-    : true;
+  // Enable CORS — '*' or unset means allow all origins (including null from Figma iframe)
+  const rawOrigins = process.env.CORS_ORIGINS?.trim();
+  const corsOrigins: boolean | string[] =
+    !rawOrigins || rawOrigins === '*'
+      ? true
+      : rawOrigins.split(',').map((s) => s.trim());
 
   app.enableCors({
     origin: corsOrigins,
