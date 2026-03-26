@@ -6,6 +6,7 @@ import { ToolCallCard } from './ToolCallCard';
 import { ScreenshotCard } from './ScreenshotCard';
 import { WelcomeScreen } from './WelcomeScreen';
 import { SettingsModal } from './SettingsModal';
+import { DevToolbar } from './DevToolbar';
 import { useChat } from '../hooks/use-chat';
 import { Loader } from 'lucide-react';
 
@@ -15,6 +16,7 @@ interface ChatPanelProps {
 }
 
 const DEFAULT_MODEL = 'claude-sonnet-4-20250514';
+const AGENT_URL_KEY = 'vibe-design-agent-base-url';
 
 function readModel(): string {
   try {
@@ -24,7 +26,29 @@ function readModel(): string {
   }
 }
 
+function readAgentUrl(): string | null {
+  try {
+    return localStorage.getItem(AGENT_URL_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export function ChatPanel({ token, baseUrl }: ChatPanelProps) {
+  // Agent API baseUrl can be overridden independently from the MCP baseUrl.
+  // This is useful when the Agent module is only deployed on a specific server.
+  const [agentBaseUrl, setAgentBaseUrl] = useState(() => readAgentUrl() || baseUrl);
+
+  const handleAgentUrlChange = useCallback((url: string) => {
+    setAgentBaseUrl(url);
+    try { localStorage.setItem(AGENT_URL_KEY, url); } catch { /* ignore */ }
+  }, []);
+
+  // Sync with global baseUrl when no override is saved
+  useEffect(() => {
+    if (!readAgentUrl()) setAgentBaseUrl(baseUrl);
+  }, [baseUrl]);
+
   const {
     messages,
     toolCalls,
@@ -37,7 +61,7 @@ export function ChatPanel({ token, baseUrl }: ChatPanelProps) {
     turnInfo,
     sendMessage,
     stopGeneration,
-  } = useChat({ token, baseUrl });
+  } = useChat({ token, baseUrl: agentBaseUrl });
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const hasToken = !!token;
@@ -76,6 +100,10 @@ export function ChatPanel({ token, baseUrl }: ChatPanelProps) {
         ref={scrollRef}
         className="custom-scroll flex flex-1 flex-col gap-2 overflow-y-auto p-3"
       >
+        {__DEV_MODE__ && (
+          <DevToolbar currentUrl={agentBaseUrl} onApply={handleAgentUrlChange} />
+        )}
+
         {!hasMessages && !isStreaming ? (
           <WelcomeScreen isConnected={hasToken} />
         ) : (
