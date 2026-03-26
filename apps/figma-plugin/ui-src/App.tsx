@@ -30,7 +30,6 @@ export default function App() {
           <ChatPanel
             token={state.currentToken}
             baseUrl={state.cloudBaseUrl}
-            isDevMode={state.isDevMode}
           />
         ) : (
           <McpPanel

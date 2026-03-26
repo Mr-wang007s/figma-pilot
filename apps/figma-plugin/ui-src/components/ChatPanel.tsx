@@ -6,19 +6,15 @@ import { ToolCallCard } from './ToolCallCard';
 import { ScreenshotCard } from './ScreenshotCard';
 import { WelcomeScreen } from './WelcomeScreen';
 import { SettingsModal } from './SettingsModal';
-import { DevToolbar } from './DevToolbar';
 import { useChat } from '../hooks/use-chat';
 import { Loader } from 'lucide-react';
 
 interface ChatPanelProps {
   token: string | null;
   baseUrl: string;
-  isDevMode?: boolean;
 }
 
 const DEFAULT_MODEL = 'claude-sonnet-4-20250514';
-
-const AGENT_URL_KEY = 'vibe-design-agent-base-url';
 
 function readModel(): string {
   try {
@@ -28,32 +24,7 @@ function readModel(): string {
   }
 }
 
-function readAgentUrl(): string | null {
-  try {
-    return localStorage.getItem(AGENT_URL_KEY);
-  } catch {
-    return null;
-  }
-}
-
-export function ChatPanel({ token, baseUrl, isDevMode }: ChatPanelProps) {
-  // In dev mode, the Agent API baseUrl can be overridden independently
-  // from the global WebSocket/Token baseUrl. This allows debugging
-  // the agent against localhost while keeping the Figma connection on production.
-  const [agentBaseUrl, setAgentBaseUrl] = useState(() => readAgentUrl() || baseUrl);
-
-  const handleAgentUrlChange = useCallback((url: string) => {
-    setAgentBaseUrl(url);
-    try { localStorage.setItem(AGENT_URL_KEY, url); } catch { /* ignore */ }
-  }, []);
-
-  // When global baseUrl changes (e.g. env switch from MCP panel), sync if no override
-  useEffect(() => {
-    if (!readAgentUrl()) {
-      setAgentBaseUrl(baseUrl);
-    }
-  }, [baseUrl]);
-
+export function ChatPanel({ token, baseUrl }: ChatPanelProps) {
   const {
     messages,
     toolCalls,
@@ -66,7 +37,7 @@ export function ChatPanel({ token, baseUrl, isDevMode }: ChatPanelProps) {
     turnInfo,
     sendMessage,
     stopGeneration,
-  } = useChat({ token, baseUrl: agentBaseUrl });
+  } = useChat({ token, baseUrl });
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const hasToken = !!token;
@@ -105,10 +76,6 @@ export function ChatPanel({ token, baseUrl, isDevMode }: ChatPanelProps) {
         ref={scrollRef}
         className="custom-scroll flex flex-1 flex-col gap-2 overflow-y-auto p-3"
       >
-        {isDevMode && (
-          <DevToolbar currentUrl={agentBaseUrl} onApply={handleAgentUrlChange} />
-        )}
-
         {!hasMessages && !isStreaming ? (
           <WelcomeScreen isConnected={hasToken} />
         ) : (
