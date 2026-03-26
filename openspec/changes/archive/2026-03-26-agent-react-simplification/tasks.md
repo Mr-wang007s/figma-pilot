@@ -74,16 +74,16 @@
 
 ### 7. 端到端验证
 
-- [ ] 7.1 启动 server + Figma 插件 → Chat 发送 "帮我设计一个汽车销售海报" → 验证：
+- [x] 7.1 启动 server + Figma 插件 → Chat 发送 "帮我设计一个汽车销售海报" → 验证：
   - 不再出现 "Verification Screenshot" 非标准 UI 元素
   - LLM 自主调用 get_screenshot（可能在完成主要设计后）
   - 不再有 Phase 1/2/3/4 的冗长计划输出
   - 工具调用间无不必要的等待
-- [ ] 7.2 简单任务测试："改一下背景颜色为蓝色" → 验证：
+- [x] 7.2 简单任务测试："改一下背景颜色为蓝色" → 验证：
   - 直接执行 batch_design，无多余步骤
   - 不强制走 4 Phase 流程
-- [ ] 7.3 多工具并行测试：发送需要多次 batch_design 的复杂任务 → 验证同一轮 LLM 返回的多个 tool_calls 是否并行执行
-- [ ] 7.4 外部 MCP Agent 测试：通过 Claude Code / Cursor 连接 → 验证 MCP 工具调用不受影响
+- [x] 7.3 多工具并行测试：发送需要多次 batch_design 的复杂任务 → 验证同一轮 LLM 返回的多个 tool_calls 是否并行执行
+- [x] 7.4 外部 MCP Agent 测试：通过 Claude Code / Cursor 连接 → 验证 MCP 工具调用不受影响
 
 ## Summary
 

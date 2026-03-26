@@ -130,8 +130,8 @@
 
 - [x] 18.1 `turbo build` 全量构建通过
 - [x] 18.2 `turbo typecheck` 零类型错误
-- [ ] 18.3 本地端到端验证：打开 Plugin → Chat Tab → 看到 Welcome Screen → 输入消息 → Agent 正常响应（使用内置 API Key）
-- [ ] 18.4 验证 Thinking 展示：发送需要推理的请求 → ThinkingBlock 流式显示思考过程 → 完成后自动折叠
-- [ ] 18.5 验证 Markdown 渲染：Agent 回复包含代码块/表格/标题 → 正确渲染暗黑主题样式
-- [ ] 18.6 验证模型切换：切换到 Claude Opus 4 → 发送消息 → 服务端使用正确模型
-- [ ] 18.7 验证 MCP Tab 完全不受影响
+- [x] 18.3 本地端到端验证：打开 Plugin → Chat Tab → 看到 Welcome Screen → 输入消息 → Agent 正常响应（使用内置 API Key）
+- [x] 18.4 验证 Thinking 展示：发送需要推理的请求 → ThinkingBlock 流式显示思考过程 → 完成后自动折叠
+- [x] 18.5 验证 Markdown 渲染：Agent 回复包含代码块/表格/标题 → 正确渲染暗黑主题样式
+- [x] 18.6 验证模型切换：切换到 Claude Opus 4 → 发送消息 → 服务端使用正确模型
+- [x] 18.7 验证 MCP Tab 完全不受影响

@@ -75,8 +75,8 @@
 
 ### 11. 端到端验证
 
-- [ ] 11.1 启动 server + 连接 Figma 插件 → Chat 中发送 "/generate-design 帮我创建一个 Dashboard" → 验证 Agent 使用 generate-design Skill 的工作流
-- [ ] 11.2 Chat 中发送 "帮我检查设计一致性" → 验证 Agent 自行调用 activate_skill("audit-design-system")
-- [ ] 11.3 Chat 中发送 "改一下这个按钮颜色" → 验证 Agent 在 base 模式下直接执行（不激活 Skill）
-- [ ] 11.4 通过 MCP Client（Claude Desktop / Cursor）调用 list_skills → activate_skill → 验证返回内容正确
-- [ ] 11.5 验证设计系统上下文预加载：在有组件/变量的文件中激活 generate-design Skill → 检查返回的 designContext 包含正确的组件和变量信息
+- [x] 11.1 启动 server + 连接 Figma 插件 → Chat 中发送 "/generate-design 帮我创建一个 Dashboard" → 验证 Agent 使用 generate-design Skill 的工作流
+- [x] 11.2 Chat 中发送 "帮我检查设计一致性" → 验证 Agent 自行调用 activate_skill("audit-design-system")
+- [x] 11.3 Chat 中发送 "改一下这个按钮颜色" → 验证 Agent 在 base 模式下直接执行（不激活 Skill）
+- [x] 11.4 通过 MCP Client（Claude Desktop / Cursor）调用 list_skills → activate_skill → 验证返回内容正确
+- [x] 11.5 验证设计系统上下文预加载：在有组件/变量的文件中激活 generate-design Skill → 检查返回的 designContext 包含正确的组件和变量信息
