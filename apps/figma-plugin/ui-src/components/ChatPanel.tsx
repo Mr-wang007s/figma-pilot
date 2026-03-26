@@ -108,6 +108,7 @@ export function ChatPanel({ token, baseUrl }: ChatPanelProps) {
                         duration={tc.duration}
                         result={tc.result}
                         error={tc.error}
+                        screenshotBase64={tc.screenshotBase64}
                       />
                     ))}
                   {/* Show verification screenshots that belong to this message */}

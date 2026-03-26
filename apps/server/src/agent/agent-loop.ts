@@ -16,16 +16,15 @@ import {
 import type { AIProvider } from './providers/provider.interface.js';
 import { executeToolCall, getFunctionDefinitions, toolResultToText } from './tool-adapter.js';
 import type { ContextInjector } from './context-injector.js';
-import type { AutoVerifier } from './auto-verifier.js';
 
 /**
- * Core Agent Loop — the heart of the AI Design Agent.
+ * Core Agent Loop — ReAct pattern (Reasoning + Acting).
  *
- * Implements the Observe → Plan → Execute → Verify cycle:
+ * The LLM autonomously decides which tools to call and when:
  * 1. Build messages array (system prompt + conversation history + user message)
  * 2. Call AIProvider.chatCompletion() in streaming mode
  * 3. Yield SSE events for text_delta (token) and tool_calls (tool_start)
- * 4. Execute tool calls via CommandSender
+ * 4. Execute tool calls in parallel via CommandSender
  * 5. Feed tool results back to LLM
  * 6. Loop until LLM finishes (stop) or guardrails trigger
  *
@@ -41,7 +40,6 @@ export class AgentLoop {
   private readonly tools: ToolDefinition<ZodRawShape>[];
   private readonly functionDefs: FunctionDefinition[];
   private readonly contextInjector: ContextInjector | null;
-  private readonly autoVerifier: AutoVerifier | null;
   private readonly skillRegistry: SkillRegistry | null;
 
   constructor(
@@ -49,7 +47,6 @@ export class AgentLoop {
     sender: CommandSender,
     tools: ToolDefinition<ZodRawShape>[],
     contextInjector?: ContextInjector | null,
-    autoVerifier?: AutoVerifier | null,
     skillRegistry?: SkillRegistry | null,
   ) {
     this.provider = provider;
@@ -57,7 +54,6 @@ export class AgentLoop {
     this.tools = tools;
     this.functionDefs = getFunctionDefinitions(tools);
     this.contextInjector = contextInjector ?? null;
-    this.autoVerifier = autoVerifier ?? null;
     this.skillRegistry = skillRegistry ?? null;
   }
 
@@ -166,14 +162,14 @@ export class AgentLoop {
         // Enforce per-turn tool call limit
         const toExecute = toolCallsList.slice(0, MAX_TOOL_CALLS_PER_TURN);
 
+        // Yield tool_start events for all tools upfront
+        const toolCallInfos: Array<{ tc: typeof toExecute[0]; info: ToolCallInfo; parsedArgs: unknown }> = [];
         for (const tc of toExecute) {
-          const toolCallInfo: ToolCallInfo = {
+          const info: ToolCallInfo = {
             id: tc.id,
             type: 'function',
             function: { name: tc.name, arguments: tc.arguments },
           };
-
-          // Yield tool_start event
           let parsedArgs: unknown;
           try {
             parsedArgs = JSON.parse(tc.arguments);
@@ -184,72 +180,61 @@ export class AgentLoop {
             event: 'tool_start',
             data: { id: tc.id, name: tc.name, arguments: parsedArgs },
           };
+          toolCallInfos.push({ tc, info, parsedArgs });
+        }
 
-          // Execute the tool
-          this.logger.log(`[Loop] Executing tool: ${tc.name} (id=${tc.id.substring(0, 8)}...)`);
-          const startTime = Date.now();
-          const result = await executeToolCall(this.sender, toolCallInfo, this.tools);
-          const duration = Date.now() - startTime;
+        // Execute all tool calls in parallel
+        this.logger.log(`[Loop] Executing ${toolCallInfos.length} tool(s) in parallel`);
+        const startTime = Date.now();
+        const results = await Promise.allSettled(
+          toolCallInfos.map(({ info }) => executeToolCall(this.sender, info, this.tools)),
+        );
+        const totalDuration = Date.now() - startTime;
+        this.logger.log(`[Loop] All tools completed in ${totalDuration}ms`);
+
+        // Process results sequentially (for message ordering)
+        for (let i = 0; i < results.length; i++) {
+          const { tc } = toolCallInfos[i];
+          const settled = results[i];
           totalToolCalls++;
+
+          const result = settled.status === 'fulfilled'
+            ? settled.value
+            : { content: [{ type: 'text' as const, text: `Tool execution error: ${settled.reason}` }], isError: true };
 
           const resultText = toolResultToText(result);
           const isSuccess = !result.isError;
 
-          this.logger.log(`[Loop] Tool result: ${tc.name} ${isSuccess ? 'SUCCESS' : 'FAILED'} in ${duration}ms resultLen=${resultText.length}`);
-          if (!isSuccess) {
-            this.logger.warn(`[Loop] Tool error detail: ${resultText.substring(0, 200)}`);
-          }
+          // Extract screenshot base64 for UI preview (get_screenshot returns image content)
+          const imageItem = result.content.find((item) => item.type === 'image');
+          const screenshotBase64 = imageItem && 'data' in imageItem ? (imageItem as { data: string }).data : undefined;
 
-          // Track consecutive failures
+          this.logger.log(`[Loop] Tool result: ${tc.name} ${isSuccess ? 'SUCCESS' : 'FAILED'} resultLen=${resultText.length}`);
+
           if (isSuccess) {
             consecutiveFailures = 0;
           } else {
             consecutiveFailures++;
+            this.logger.warn(`[Loop] Tool error detail: ${resultText.substring(0, 200)}`);
           }
 
-          // Yield tool_result event
           yield {
             event: 'tool_result',
             data: {
               id: tc.id,
               success: isSuccess,
               summary: resultText.length > 200 ? resultText.substring(0, 200) + '...' : resultText,
-              duration,
+              duration: totalDuration,
+              screenshotBase64,
             },
           };
 
-          // Add tool result to messages for the next LLM turn
-          const toolMessage: ChatMessage = {
+          messages.push({
             role: 'tool',
             content: resultText,
             tool_call_id: tc.id,
-          };
-          messages.push(toolMessage);
+          });
 
-          // Phase 2: Auto-verify visual modifications
-          if (isSuccess && this.autoVerifier?.isVisualModification(tc.name)) {
-            try {
-              const verifyResult = await this.autoVerifier.verify(this.sender, tc.name, parsedArgs);
-
-              // Yield verification SSE events for the UI
-              for (const verifyEvent of this.autoVerifier.generateEvents(verifyResult)) {
-                yield verifyEvent;
-              }
-
-              // Feed verification results back to LLM for self-correction
-              // IMPORTANT: Append to existing tool message instead of creating a new one.
-              // DeepSeek (and some other providers) reject multiple tool-role messages
-              // with the same tool_call_id.
-              const verifyText = this.autoVerifier.formatForLLM(verifyResult);
-              if (verifyText) {
-                toolMessage.content = (typeof toolMessage.content === 'string' ? toolMessage.content : '') + '\n\n' + verifyText;
-              }
-            } catch {
-              // Verification failure is non-fatal — don't break the loop
-            }
-          }
-
-          // Check consecutive failure guardrail
           if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
             yield {
               event: 'error',

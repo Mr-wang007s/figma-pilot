@@ -10,7 +10,6 @@ import { TokenService } from '../token/token.service.js';
 import { BridgeService } from '../bridge/bridge.service.js';
 import { AIProviderFactory } from './providers/provider.factory.js';
 import { ContextInjector } from './context-injector.js';
-import { AutoVerifier } from './auto-verifier.js';
 import { AgentLoop } from './agent-loop.js';
 
 /**
@@ -48,7 +47,6 @@ export class AgentService implements OnModuleInit {
     @Inject(BridgeService) private readonly bridgeService: BridgeService,
     @Inject(AIProviderFactory) private readonly providerFactory: AIProviderFactory,
     @Inject(ContextInjector) private readonly contextInjector: ContextInjector,
-    @Inject(AutoVerifier) private readonly autoVerifier: AutoVerifier,
   ) {
     this.tools = getTools();
 
@@ -189,8 +187,8 @@ export class AgentService implements OnModuleInit {
 
     this.logger.log(`[Turn] ── Agent Loop START ── messages=${context.messages.length} hasEditorState=${!!editorState} hasSkill=${!!activatedSkill}`);
 
-    // Run the agent loop (pass autoVerifier and sender for post-tool verification)
-    const loop = new AgentLoop(provider, sender, this.tools, this.contextInjector, this.autoVerifier, this.skillRegistry);
+    // Run the agent loop
+    const loop = new AgentLoop(provider, sender, this.tools, this.contextInjector, this.skillRegistry);
     let assistantResponse = '';
 
     try {

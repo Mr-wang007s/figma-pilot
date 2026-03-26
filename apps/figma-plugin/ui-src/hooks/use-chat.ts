@@ -19,6 +19,7 @@ interface ToolCallItem {
   duration?: number;
   result?: string;
   error?: string;
+  screenshotBase64?: string;
   afterMessageIndex: number; // which message this tool call follows
 }
 
@@ -56,7 +57,7 @@ type ChatAction =
   | { type: 'STOP_STREAMING' }
   | { type: 'APPEND_TOKEN'; content: string }
   | { type: 'ADD_TOOL_CALL'; id: string; name: string; arguments: unknown }
-  | { type: 'UPDATE_TOOL_CALL'; id: string; status: 'running' | 'success' | 'error'; duration?: number; result?: string; error?: string }
+  | { type: 'UPDATE_TOOL_CALL'; id: string; status: 'running' | 'success' | 'error'; duration?: number; result?: string; error?: string; screenshotBase64?: string }
   | { type: 'SET_CONVERSATION_ID'; id: string }
   | { type: 'SET_TURN_INFO'; current: number; max: number }
   | { type: 'SET_ERROR'; message: string }
@@ -127,7 +128,7 @@ function reducer(state: ChatState, action: ChatAction): ChatState {
     case 'UPDATE_TOOL_CALL': {
       const toolCalls = state.toolCalls.map((tc) =>
         tc.id === action.id
-          ? { ...tc, status: action.status, duration: action.duration, result: action.result, error: action.error }
+          ? { ...tc, status: action.status, duration: action.duration, result: action.result, error: action.error, screenshotBase64: action.screenshotBase64 }
           : tc,
       );
       return { ...state, toolCalls };
@@ -301,6 +302,7 @@ export function useChat({ token, baseUrl }: UseChatOptions) {
           duration: event.data.duration,
           result: event.data.success ? event.data.summary : undefined,
           error: event.data.success ? undefined : event.data.summary,
+          screenshotBase64: event.data.screenshotBase64,
         });
         break;
 

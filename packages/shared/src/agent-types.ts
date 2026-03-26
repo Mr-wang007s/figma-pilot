@@ -98,7 +98,7 @@ export interface AgentSSEEventToolStart {
 
 export interface AgentSSEEventToolResult {
   event: 'tool_result';
-  data: { id: string; success: boolean; summary: string; duration?: number };
+  data: { id: string; success: boolean; summary: string; duration?: number; screenshotBase64?: string };
 }
 
 export interface AgentSSEEventVerifyScreenshot {

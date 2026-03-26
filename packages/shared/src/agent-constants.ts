@@ -1,10 +1,10 @@
 // ── Agent Loop Guardrails ───────────────────────────
 
-/** Maximum turns (LLM reasoning cycles) per conversation turn */
-export const MAX_AGENT_TURNS = 20;
+/** Maximum turns (LLM reasoning cycles) — safety circuit breaker, not expected limit */
+export const MAX_AGENT_TURNS = 30;
 
 /** Maximum tool calls allowed per single LLM turn */
-export const MAX_TOOL_CALLS_PER_TURN = 10;
+export const MAX_TOOL_CALLS_PER_TURN = 15;
 
 /** Stop after this many consecutive tool call failures */
 export const MAX_CONSECUTIVE_FAILURES = 3;

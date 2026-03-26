@@ -3,7 +3,7 @@ import type { CommandSender } from '@vibe-design/mcp-server';
 import { CommandType } from '@vibe-design/shared';
 
 /**
- * ContextInjector — automatically gathers Figma editor state
+ * ContextInjector — gathers lightweight Figma editor state
  * before each Agent turn.
  *
  * Responsibilities:
@@ -11,8 +11,8 @@ import { CommandType } from '@vibe-design/shared';
  * - If there's a selection, send SNAPSHOT_LAYOUT to get layout info
  * - Format the context for injection into the system prompt
  *
- * This enriches the Agent's awareness so it doesn't need to
- * manually call get_editor_state at the start of every conversation.
+ * Design system details (components, variables, styles) are NOT
+ * pre-loaded here — the LLM fetches them on-demand via MCP tools.
  */
 @Injectable()
 export class ContextInjector {
@@ -43,7 +43,6 @@ export class ContextInjector {
       const context: EditorContext = {
         editorState,
         selection: undefined,
-        designSystemSummary: undefined,
       };
 
       // Step 2: If there's a selection, get layout snapshot for selected nodes
@@ -66,11 +65,6 @@ export class ContextInjector {
         this.logger.log('[Context] Step 2: No selection, skipping SNAPSHOT_LAYOUT');
       }
 
-      // Step 3: Gather design system summary (counts only — lightweight)
-      this.logger.log('[Context] Step 3: Gathering design system summary...');
-      context.designSystemSummary = await this.gatherDesignSystemSummary(sender);
-      this.logger.log(`[Context] Step 3 done: ${context.designSystemSummary ?? '(none)'}`);
-
       return context;
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
@@ -87,10 +81,6 @@ export class ContextInjector {
     section += JSON.stringify(context.editorState, null, 2);
     section += '\n```';
 
-    if (context.designSystemSummary) {
-      section += `\n\n## Design System\n${context.designSystemSummary}`;
-    }
-
     if (context.selection) {
       section += '\n\n## Selected Node Layout\n```json\n';
       section += JSON.stringify(context.selection, null, 2);
@@ -98,53 +88,6 @@ export class ContextInjector {
     }
 
     return section;
-  }
-
-  /**
-   * Gather a lightweight design system summary (counts only).
-   * Each query is independent — failures are non-fatal.
-   */
-  private async gatherDesignSystemSummary(sender: CommandSender): Promise<string | undefined> {
-    const parts: string[] = [];
-
-    // Parallel fetch — all 3 queries are independent
-    const [compsResult, varsResult, stylesResult] = await Promise.allSettled([
-      sender.sendCommand(CommandType.GET_LOCAL_COMPONENTS),
-      sender.sendCommand(CommandType.GET_VARIABLES),
-      sender.sendCommand(CommandType.GET_LOCAL_STYLES),
-    ]);
-
-    if (compsResult.status === 'fulfilled') {
-      const comps = compsResult.value as { components?: unknown[] };
-      const count = Array.isArray(comps?.components) ? comps.components.length : 0;
-      if (count > 0) parts.push(`${count} components`);
-    }
-
-    if (varsResult.status === 'fulfilled') {
-      const vars = varsResult.value as { collections?: Array<{ name: string; variableIds?: string[] }> };
-      const collections = Array.isArray(vars?.collections) ? vars.collections : [];
-      if (collections.length > 0) {
-        const totalVars = collections.reduce((sum, c) => sum + (c.variableIds?.length ?? 0), 0);
-        parts.push(`${collections.length} variable collections (${totalVars} vars)`);
-      }
-    }
-
-    if (stylesResult.status === 'fulfilled') {
-      const styles = stylesResult.value as {
-        paintStyles?: unknown[];
-        textStyles?: unknown[];
-        effectStyles?: unknown[];
-        gridStyles?: unknown[];
-      };
-      const counts: string[] = [];
-      if (styles?.paintStyles?.length) counts.push(`${styles.paintStyles.length} paint`);
-      if (styles?.textStyles?.length) counts.push(`${styles.textStyles.length} text`);
-      if (styles?.effectStyles?.length) counts.push(`${styles.effectStyles.length} effect`);
-      if (counts.length > 0) parts.push(`${counts.join(', ')} styles`);
-    }
-
-    if (parts.length === 0) return undefined;
-    return `Design system: ${parts.join(', ')}. Use \`get_local_components()\`, \`get_variables()\`, \`get_local_styles()\` for details.`;
   }
 }
 
@@ -154,5 +97,4 @@ export class ContextInjector {
 export interface EditorContext {
   editorState: Record<string, unknown>;
   selection?: unknown[];
-  designSystemSummary?: string;
 }
