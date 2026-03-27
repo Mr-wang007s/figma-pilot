@@ -29,3 +29,9 @@ export const DEFAULT_CHANNEL_ID = 'default';
 export const MAX_LOG = 300;
 export const MAX_RECONNECT = 5;
 export { RECONNECT_DELAYS };
+
+/* ── Feature Flags ── */
+export const FEATURE_FLAGS = {
+  /** Enable the Chat tab (agent chat integration). Set to true when ready for release. */
+  enableChat: false,
+} as const;

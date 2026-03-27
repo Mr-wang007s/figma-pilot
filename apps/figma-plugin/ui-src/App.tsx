@@ -1,52 +1,60 @@
+import { useState } from 'react';
 import { usePluginStore } from './hooks/use-plugin-store';
-import { DevToolbar } from './components/DevToolbar';
-import { ConnectionCard } from './components/ConnectionCard';
-import { McpConfigCard } from './components/McpConfigCard';
-import { ActivityLog } from './components/ActivityLog';
 import { AmbientGlow } from './components/AmbientGlow';
+import { TabBar } from './components/TabBar';
+import { DevToolbar } from './components/DevToolbar';
+import { ChatPanel } from './components/ChatPanel';
+import { McpPanel } from './components/McpPanel';
+import { ResizeHandle } from './components/ResizeHandle';
+import type { TabId } from './components/TabBar';
+import { FEATURE_FLAGS } from './config';
 
 export default function App() {
   const {
     state,
     mcpUrl,
-    isLocalMode,
     clearLog,
     toggleConnection,
     copyConfig,
     setCustomUrl,
   } = usePluginStore();
 
+  const [activeTab, setActiveTab] = useState<TabId>(
+    FEATURE_FLAGS.enableChat ? 'chat' : 'mcp',
+  );
+
   return (
     <div className="relative flex flex-1 flex-col overflow-hidden">
       <AmbientGlow status={state.status} />
+      <ResizeHandle />
 
-      <div className="relative z-10 flex flex-1 flex-col gap-2 overflow-y-auto p-3">
+      <div className="relative z-10 flex flex-1 flex-col overflow-hidden">
+        <TabBar activeTab={activeTab} onTabChange={setActiveTab} />
+
+        {/* Global DevToolbar — single instance for both Chat and MCP */}
         {state.isDevMode && (
-          <DevToolbar
-            currentUrl={state.cloudBaseUrl}
-            onApply={setCustomUrl}
-          />
+          <div className="px-3 pt-2">
+            <DevToolbar
+              currentUrl={state.cloudBaseUrl}
+              onApply={setCustomUrl}
+            />
+          </div>
         )}
 
-        <ConnectionCard
-          status={state.status}
-          editorInfo={state.editorInfo}
-          cmdTotal={state.cmdTotal}
-          errTotal={state.errTotal}
-          uptime={state.uptime}
-          onToggle={toggleConnection}
-        />
-
-        <McpConfigCard
-          mcpUrl={mcpUrl}
-          isCopied={state.isCopied}
-          onCopy={copyConfig}
-        />
-
-        <ActivityLog
-          entries={state.logEntries}
-          onClear={clearLog}
-        />
+        {FEATURE_FLAGS.enableChat && activeTab === 'chat' ? (
+          <ChatPanel
+            token={state.currentToken}
+            baseUrl={state.cloudBaseUrl}
+          />
+        ) : (
+          <McpPanel
+            state={state}
+            mcpUrl={mcpUrl}
+            onToggleConnection={toggleConnection}
+            onCopyConfig={copyConfig}
+            onClearLog={clearLog}
+          />
+        )}
       </div>
     </div>
   );

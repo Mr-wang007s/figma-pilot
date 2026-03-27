@@ -146,6 +146,15 @@ function init() {
       return;
     }
 
+    // UI requests to resize the plugin window
+    if (msg.type === 'resize') {
+      const { width, height } = msg as unknown as { width: number; height: number };
+      if (typeof width === 'number' && typeof height === 'number') {
+        figma.ui.resize(Math.max(70, width), Math.max(0, height));
+      }
+      return;
+    }
+
     // UI requests userId for token generation
     if (msg.type === 'get-user-id') {
       figma.ui.postMessage({

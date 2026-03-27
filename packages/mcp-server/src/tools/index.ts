@@ -13,6 +13,7 @@ export { styleTools } from './style-tools.js';
 export { canvasTools } from './canvas-tools.js';
 export { exportTools } from './export-tools.js';
 export { ToolDefinition, ToolResult, ToolResultContent, defaultTransformResult } from './define-tool.js';
+export { createSkillTools } from './skill-tools.js';
 
 /**
  * All MCP tool definitions, aggregated from domain-specific modules.
