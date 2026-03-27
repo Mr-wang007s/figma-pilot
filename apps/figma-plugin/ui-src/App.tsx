@@ -7,6 +7,7 @@ import { ChatPanel } from './components/ChatPanel';
 import { McpPanel } from './components/McpPanel';
 import { ResizeHandle } from './components/ResizeHandle';
 import type { TabId } from './components/TabBar';
+import { FEATURE_FLAGS } from './config';
 
 export default function App() {
   const {
@@ -18,7 +19,9 @@ export default function App() {
     setCustomUrl,
   } = usePluginStore();
 
-  const [activeTab, setActiveTab] = useState<TabId>('chat');
+  const [activeTab, setActiveTab] = useState<TabId>(
+    FEATURE_FLAGS.enableChat ? 'chat' : 'mcp',
+  );
 
   return (
     <div className="relative flex flex-1 flex-col overflow-hidden">
@@ -38,7 +41,7 @@ export default function App() {
           </div>
         )}
 
-        {activeTab === 'chat' ? (
+        {FEATURE_FLAGS.enableChat && activeTab === 'chat' ? (
           <ChatPanel
             token={state.currentToken}
             baseUrl={state.cloudBaseUrl}

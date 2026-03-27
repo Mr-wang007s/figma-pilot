@@ -1,4 +1,5 @@
 import { MessageSquare, Plug } from 'lucide-react';
+import { FEATURE_FLAGS } from '../config';
 
 export type TabId = 'chat' | 'mcp';
 
@@ -7,12 +8,17 @@ interface TabBarProps {
   onTabChange: (tab: TabId) => void;
 }
 
-const tabs: { id: TabId; label: string; icon: typeof MessageSquare }[] = [
+const allTabs: { id: TabId; label: string; icon: typeof MessageSquare }[] = [
   { id: 'chat', label: 'Chat', icon: MessageSquare },
   { id: 'mcp', label: 'MCP', icon: Plug },
 ];
 
 export function TabBar({ activeTab, onTabChange }: TabBarProps) {
+  const tabs = allTabs.filter((tab) => {
+    if (tab.id === 'chat' && !FEATURE_FLAGS.enableChat) return false;
+    return true;
+  });
+
   return (
     <div className="flex border-b border-zinc-800/60 bg-surface-0">
       {tabs.map((tab) => {
