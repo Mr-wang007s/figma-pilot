@@ -1,0 +1,118 @@
+import { T } from '../../i18n/T';
+
+# <T en="Getting Started" zh="快速开始" />
+
+<T
+  en="Follow these steps to connect design-pilot with your AI tool and start automating Figma designs."
+  zh="按照以下步骤将 design-pilot 与你的 AI 工具连接，开始自动化 Figma 设计。"
+/>
+
+## <T en="Step 1: Install the Figma Plugin" zh="第一步：安装 Figma 插件" />
+
+<T
+  en={<>
+    <ol>
+      <li>Open <strong>Figma Desktop</strong> app</li>
+      <li>Go to <strong>Plugins → Development → Import plugin from manifest...</strong></li>
+      <li>Select the <code>manifest.json</code> file from the plugin directory</li>
+      <li>The plugin will appear in your Plugins menu</li>
+    </ol>
+  </>}
+  zh={<>
+    <ol>
+      <li>打开 <strong>Figma 桌面版</strong></li>
+      <li>进入 <strong>Plugins → Development → Import plugin from manifest...</strong></li>
+      <li>选择插件目录中的 <code>manifest.json</code> 文件</li>
+      <li>插件会出现在你的 Plugins 菜单中</li>
+    </ol>
+  </>}
+/>
+
+## <T en="Step 2: Open the Plugin" zh="第二步：打开插件" />
+
+<T
+  en={<>
+    <p>Launch the plugin from <strong>Plugins → design-pilot</strong>. You'll see the MCP panel with:</p>
+    <ul>
+      <li>Connection status (should show <strong>ONLINE</strong>)</li>
+      <li>A Token is automatically generated</li>
+      <li>MCP Configuration JSON ready to copy</li>
+    </ul>
+  </>}
+  zh={<>
+    <p>从 <strong>Plugins → design-pilot</strong> 启动插件。你会看到 MCP 面板显示：</p>
+    <ul>
+      <li>连接状态（应显示 <strong>ONLINE</strong>）</li>
+      <li>自动生成的 Token</li>
+      <li>可复制的 MCP 配置 JSON</li>
+    </ul>
+  </>}
+/>
+
+## <T en="Step 3: Copy MCP Configuration" zh="第三步：复制 MCP 配置" />
+
+<T
+  en={<>
+    <p>In the plugin panel, find the <strong>MCP CONFIGURATION</strong> section and click <strong>Copy</strong>. The JSON looks like:</p>
+  </>}
+  zh={<>
+    <p>在插件面板中找到 <strong>MCP CONFIGURATION</strong> 区域，点击 <strong>Copy</strong>。JSON 格式如下：</p>
+  </>}
+/>
+
+```json
+{
+  "mcpServers": {
+    "design-pilot": {
+      "url": "https://vibe-design.up.railway.app/mcp/<your-token>"
+    }
+  }
+}
+```
+
+## <T en="Step 4: Configure Your AI Tool" zh="第四步：配置你的 AI 工具" />
+
+### Claude Code
+
+<T
+  en={<>
+    <p>Paste the MCP configuration into your Claude Code MCP settings. Claude Code will automatically detect the design-pilot tools.</p>
+  </>}
+  zh={<>
+    <p>将 MCP 配置粘贴到 Claude Code 的 MCP 设置中。Claude Code 会自动检测到 design-pilot 工具。</p>
+  </>}
+/>
+
+### Cursor
+
+<T
+  en={<>
+    <p>In Cursor, go to <strong>Settings → MCP</strong> and add the configuration. Cursor will connect to design-pilot and expose the design tools.</p>
+  </>}
+  zh={<>
+    <p>在 Cursor 中，进入 <strong>Settings → MCP</strong> 添加配置。Cursor 会连接到 design-pilot 并暴露设计工具。</p>
+  </>}
+/>
+
+## <T en="Step 5: Start Designing" zh="第五步：开始设计" />
+
+<T
+  en={<>
+    <p>Now you can use natural language in your AI tool to control Figma. Try commands like:</p>
+    <ul>
+      <li>"Create a card component with a title, description, and button"</li>
+      <li>"Take a screenshot of the current page"</li>
+      <li>"Find all unique colors used in this design"</li>
+      <li>"Export the selected frame as PNG"</li>
+    </ul>
+  </>}
+  zh={<>
+    <p>现在你可以在 AI 工具中用自然语言控制 Figma。试试这些命令：</p>
+    <ul>
+      <li>"创建一个包含标题、描述和按钮的卡片组件"</li>
+      <li>"截取当前页面的截图"</li>
+      <li>"查找设计中使用的所有颜色"</li>
+      <li>"将选中的框架导出为 PNG"</li>
+    </ul>
+  </>}
+/>
