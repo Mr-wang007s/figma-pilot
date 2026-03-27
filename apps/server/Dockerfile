@@ -7,12 +7,13 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY turbo.json ./
 
-# Copy only packages/apps needed for server build
+# Copy only packages/apps needed for server + website build
 COPY packages/shared/package.json packages/shared/
 COPY packages/shared/tsup.config.ts packages/shared/
 COPY packages/mcp-server/package.json packages/mcp-server/
 COPY packages/mcp-server/tsup.config.ts packages/mcp-server/
 COPY apps/server/package.json apps/server/
+COPY apps/website/package.json apps/website/
 
 # Install build tools for native modules (better-sqlite3)
 RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ && \
@@ -32,12 +33,14 @@ COPY packages/mcp-server/src/ packages/mcp-server/src/
 COPY packages/mcp-server/tsconfig.json packages/mcp-server/
 COPY apps/server/src/ apps/server/src/
 COPY apps/server/tsconfig.json apps/server/
+COPY apps/website/ apps/website/
 
-# Build in dependency order: shared → mcp-server → server
+# Build in dependency order: shared → mcp-server → server + website
 # Use individual npm scripts to avoid turbo platform binary issues in slim containers
 RUN npm run build --workspace=packages/shared && \
     npm run build --workspace=packages/mcp-server && \
-    npm run build --workspace=apps/server
+    npm run build --workspace=apps/server && \
+    npm run build --workspace=apps/website
 
 # Runner stage
 FROM node:20-slim AS runner
@@ -57,6 +60,9 @@ COPY --from=builder /app/packages/mcp-server/package.json packages/mcp-server/
 COPY --from=builder /app/packages/mcp-server/dist/ packages/mcp-server/dist/
 COPY --from=builder /app/apps/server/package.json apps/server/
 COPY --from=builder /app/apps/server/dist/ apps/server/dist/
+
+# Copy website static output to server public directory
+COPY --from=builder /app/apps/website/doc_build/ apps/server/public/
 
 # Install production dependencies only
 # better-sqlite3 requires node-gyp build tools for native binding

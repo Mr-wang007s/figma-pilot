@@ -1,0 +1,148 @@
+import { T } from '../../i18n/T';
+
+# <T en="Troubleshooting" zh="故障排除" />
+
+<T
+  en="Common issues and their solutions when using design-pilot."
+  zh="使用 design-pilot 时的常见问题及解决方案。"
+/>
+
+## <T en="Plugin Won't Connect" zh="插件无法连接" />
+
+<T
+  en={<>
+    <p><strong>Symptoms:</strong> Plugin shows "OFFLINE" or "Connecting..." status that never changes.</p>
+    <p><strong>Solutions:</strong></p>
+    <ol>
+      <li><strong>Check your internet connection</strong> — The plugin needs to reach <code>vibe-design.up.railway.app</code></li>
+      <li><strong>Restart the plugin</strong> — Close and reopen the plugin from the Figma menu</li>
+      <li><strong>Check the server</strong> — Visit <code>https://vibe-design.up.railway.app/health</code> in your browser. If it returns OK, the server is running</li>
+      <li><strong>Firewall/VPN</strong> — Some corporate networks block WebSocket connections. Try disabling your VPN or using a different network</li>
+    </ol>
+  </>}
+  zh={<>
+    <p><strong>症状：</strong>插件显示 "OFFLINE" 或 "Connecting..." 状态且不变化。</p>
+    <p><strong>解决方案：</strong></p>
+    <ol>
+      <li><strong>检查网络连接</strong>——插件需要访问 <code>vibe-design.up.railway.app</code></li>
+      <li><strong>重启插件</strong>——从 Figma 菜单关闭并重新打开插件</li>
+      <li><strong>检查服务器</strong>——在浏览器中访问 <code>https://vibe-design.up.railway.app/health</code>，如果返回 OK 说明服务器正常</li>
+      <li><strong>防火墙/VPN</strong>——某些企业网络会阻止 WebSocket 连接。尝试关闭 VPN 或切换网络</li>
+    </ol>
+  </>}
+/>
+
+## <T en="Token Generation Failed" zh="Token 生成失败" />
+
+<T
+  en={<>
+    <p><strong>Symptoms:</strong> MCP Configuration section is empty or shows an error.</p>
+    <p><strong>Solutions:</strong></p>
+    <ol>
+      <li><strong>Wait a moment</strong> — Token generation happens on plugin launch. Wait a few seconds</li>
+      <li><strong>Reconnect</strong> — Click "Disconnect" then "Connect" to regenerate the token</li>
+      <li><strong>Check Activity log</strong> — Look for error messages that might indicate the issue</li>
+    </ol>
+  </>}
+  zh={<>
+    <p><strong>症状：</strong>MCP Configuration 区域为空或显示错误。</p>
+    <p><strong>解决方案：</strong></p>
+    <ol>
+      <li><strong>稍等片刻</strong>——Token 在插件启动时生成，等待几秒钟</li>
+      <li><strong>重新连接</strong>——点击 "Disconnect" 然后 "Connect" 重新生成 Token</li>
+      <li><strong>查看 Activity 日志</strong>——查找可能指示问题的错误消息</li>
+    </ol>
+  </>}
+/>
+
+## <T en="Server Unreachable" zh="服务器不可达" />
+
+<T
+  en={<>
+    <p><strong>Symptoms:</strong> AI tool reports "connection refused" or "server unavailable".</p>
+    <p><strong>Solutions:</strong></p>
+    <ol>
+      <li><strong>Verify the URL</strong> — Make sure the MCP URL matches what's shown in the plugin panel</li>
+      <li><strong>Check token validity</strong> — Tokens expire. Copy a fresh configuration from the plugin</li>
+      <li><strong>Server cold start</strong> — Railway may scale down after inactivity. The first request may take 10-20 seconds. Try again</li>
+    </ol>
+  </>}
+  zh={<>
+    <p><strong>症状：</strong>AI 工具报告"连接被拒绝"或"服务器不可用"。</p>
+    <p><strong>解决方案：</strong></p>
+    <ol>
+      <li><strong>验证 URL</strong>——确保 MCP URL 与插件面板中显示的一致</li>
+      <li><strong>检查 Token 有效性</strong>——Token 会过期。从插件复制新的配置</li>
+      <li><strong>服务器冷启动</strong>——Railway 在不活跃后可能缩容。第一次请求可能需要 10-20 秒，请重试</li>
+    </ol>
+  </>}
+/>
+
+## <T en="Disconnected Status" zh="Disconnected 断开状态" />
+
+<T
+  en={<>
+    <p><strong>Symptoms:</strong> Plugin was connected but suddenly shows "OFFLINE".</p>
+    <p><strong>Solutions:</strong></p>
+    <ol>
+      <li><strong>Auto-reconnect</strong> — The plugin will try to reconnect automatically (up to 5 attempts)</li>
+      <li><strong>Manual reconnect</strong> — Click "Connect" to re-establish the connection</li>
+      <li><strong>Check Figma</strong> — Make sure Figma Desktop is still running and connected to the internet</li>
+      <li><strong>Network change</strong> — If you switched WiFi or came out of sleep mode, reconnect manually</li>
+    </ol>
+  </>}
+  zh={<>
+    <p><strong>症状：</strong>插件之前已连接但突然显示 "OFFLINE"。</p>
+    <p><strong>解决方案：</strong></p>
+    <ol>
+      <li><strong>自动重连</strong>——插件会自动尝试重新连接（最多 5 次）</li>
+      <li><strong>手动重连</strong>——点击 "Connect" 重新建立连接</li>
+      <li><strong>检查 Figma</strong>——确保 Figma 桌面版仍在运行并已联网</li>
+      <li><strong>网络变化</strong>——如果切换了 WiFi 或从睡眠模式恢复，请手动重连</li>
+    </ol>
+  </>}
+/>
+
+## <T en="Tool Call Timeout" zh="工具调用超时" />
+
+<T
+  en={<>
+    <p><strong>Symptoms:</strong> AI tool reports timeout when trying to use design-pilot tools.</p>
+    <p><strong>Solutions:</strong></p>
+    <ol>
+      <li><strong>Check plugin status</strong> — The Figma plugin must be open and connected for tools to work</li>
+      <li><strong>Reduce complexity</strong> — Large batch operations may timeout. Try breaking them into smaller steps</li>
+      <li><strong>Screenshot timeout</strong> — Very large pages may take longer to screenshot. Try zooming to a specific section first</li>
+      <li><strong>Reconnect</strong> — If the WebSocket connection was dropped, reconnect the plugin</li>
+    </ol>
+  </>}
+  zh={<>
+    <p><strong>症状：</strong>AI 工具在尝试使用 design-pilot 工具时报告超时。</p>
+    <p><strong>解决方案：</strong></p>
+    <ol>
+      <li><strong>检查插件状态</strong>——Figma 插件必须打开并保持连接才能使工具正常工作</li>
+      <li><strong>减少复杂度</strong>——大型批量操作可能超时。尝试拆分为更小的步骤</li>
+      <li><strong>截图超时</strong>——非常大的页面截图可能需要更长时间。尝试先缩放到特定区域</li>
+      <li><strong>重新连接</strong>——如果 WebSocket 连接断开，请重连插件</li>
+    </ol>
+  </>}
+/>
+
+## <T en="Still Need Help?" zh="仍需帮助？" />
+
+<T
+  en={<>
+    <p>If you're still experiencing issues:</p>
+    <ul>
+      <li>Check the <a href="https://github.com/Mr-wang007s/figma-pilot/issues">GitHub Issues</a> for known problems</li>
+      <li>Open a new issue with your error details and Activity log</li>
+    </ul>
+  </>}
+  zh={<>
+    <p>如果问题仍未解决：</p>
+    <ul>
+      <li>查看 <a href="https://github.com/Mr-wang007s/figma-pilot/issues">GitHub Issues</a> 了解已知问题</li>
+      <li>提交新 issue，附上错误详情和 Activity 日志</li>
+    </ul>
+  </>}
+/>

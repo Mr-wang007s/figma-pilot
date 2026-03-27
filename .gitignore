@@ -1,11 +1,18 @@
 # Build output
 dist/
+doc_build/
+
+# Static website output (generated from apps/website)
+apps/server/public/
 
 # Dependencies
 node_modules/
 
 # Turborepo
 .turbo/
+
+# Rspress temp
+.rspress/
 
 # Database
 *.db

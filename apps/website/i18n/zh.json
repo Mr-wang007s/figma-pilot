@@ -1,0 +1,30 @@
+{
+  "nav": {
+    "guide": "指南"
+  },
+  "sidebar": {
+    "guide": "指南",
+    "getting_started": "快速开始",
+    "what_can_i_do": "功能概览",
+    "mcp_config": "MCP 配置",
+    "troubleshooting": "故障排除"
+  },
+  "common": {
+    "language": "English",
+    "get_started": "开始使用",
+    "learn_more": "了解更多"
+  },
+  "home": {
+    "hero_name": "design-pilot",
+    "hero_text": "AI 驱动的 Figma 自动化",
+    "hero_tagline": "用自然语言描述你的设计意图，AI 在 Figma 中帮你实现",
+    "hero_cta": "开始使用",
+    "hero_github": "GitHub",
+    "feature1_title": "自动生成设计组件",
+    "feature1_detail": "通过自然语言创建 Figma 设计元素——框架、形状、文本、图片。一条指令批量操作。",
+    "feature2_title": "智能布局与分析",
+    "feature2_detail": "分析现有设计、检测重叠、调整布局、查找空白区域。AI 理解你的设计结构。",
+    "feature3_title": "设计系统管理",
+    "feature3_detail": "读取和管理变量、样式、组件。审计并替换整个文件中的颜色、字体、间距。"
+  }
+}
