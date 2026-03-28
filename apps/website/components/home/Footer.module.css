@@ -1,0 +1,28 @@
+.footer {
+  padding: 24px;
+  text-align: center;
+  border-top: 1px solid var(--dp-border);
+  background: var(--dp-bg-primary);
+}
+
+.footerLogo {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 8px;
+  opacity: 0.6;
+}
+
+.footer p {
+  font-size: 13px;
+  color: var(--dp-text-secondary);
+  margin: 0;
+}
+
+.footer a {
+  color: var(--dp-text-accent);
+  text-decoration: none;
+}
+
+.footer a:hover {
+  text-decoration: underline;
+}

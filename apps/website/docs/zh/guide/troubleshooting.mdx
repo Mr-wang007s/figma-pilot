@@ -1,0 +1,63 @@
+# 故障排除
+
+使用 design-pilot 时的常见问题及解决方案。
+
+<details>
+<summary><strong>插件无法连接</strong>——显示 "OFFLINE" 或 "Connecting..."</summary>
+
+1. **检查网络连接**——插件需要访问 `vibe-design.up.railway.app`
+2. **重启插件**——从 Figma 菜单关闭并重新打开插件
+3. **检查服务器**——在浏览器中访问 `https://vibe-design.up.railway.app/health`，如果返回 OK 说明服务器正常
+4. **防火墙/VPN**——某些企业网络会阻止 WebSocket 连接。尝试关闭 VPN 或切换网络
+
+</details>
+
+<details>
+<summary><strong>Token 生成失败</strong>——MCP Configuration 区域为空</summary>
+
+1. **稍等片刻**——Token 在插件启动时生成，等待几秒钟
+2. **重新连接**——点击 "Disconnect" 然后 "Connect" 重新生成 Token
+3. **查看 Activity 日志**——查找可能指示问题的错误消息
+
+</details>
+
+<details>
+<summary><strong>服务器不可达</strong>——AI 工具报告 "连接被拒绝"</summary>
+
+1. **验证 URL**——确保 MCP URL 与插件面板中显示的一致
+2. **检查 Token 有效性**——Token 会过期。从插件复制新的配置
+3. **服务器冷启动**——Railway 在不活跃后可能缩容。第一次请求可能需要 10-20 秒，请重试
+
+:::info
+服务器托管在 Railway 上，冷启动可能需要长达 20 秒。这是不活跃后首次请求的正常现象。
+:::
+
+</details>
+
+<details>
+<summary><strong>Disconnected 断开状态</strong>——插件之前已连接但显示 "OFFLINE"</summary>
+
+1. **自动重连**——插件会自动尝试重新连接（最多 5 次）
+2. **手动重连**——点击 "Connect" 重新建立连接
+3. **检查 Figma**——确保 Figma 桌面版仍在运行并已联网
+4. **网络变化**——如果切换了 WiFi 或从睡眠模式恢复，请手动重连
+
+</details>
+
+<details>
+<summary><strong>工具调用超时</strong>——AI 工具报告超时</summary>
+
+1. **检查插件状态**——Figma 插件必须打开并保持连接才能使工具正常工作
+2. **减少复杂度**——大型批量操作可能超时。尝试拆分为更小的步骤
+3. **截图超时**——非常大的页面截图可能需要更长时间。尝试先缩放到特定区域
+4. **重新连接**——如果 WebSocket 连接断开，请重连插件
+
+</details>
+
+## 仍需帮助？
+
+:::info
+如果问题仍未解决：
+- 查看 [GitHub Issues](https://github.com/Mr-wang007s/figma-pilot/issues) 了解已知问题
+- 提交新 issue，附上错误详情和 Activity 日志
+:::

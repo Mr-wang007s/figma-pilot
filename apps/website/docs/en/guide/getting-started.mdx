@@ -1,0 +1,85 @@
+import { Steps, Tabs, Tab, Badge } from '@theme';
+
+# Getting Started
+
+Follow these steps to connect design-pilot with your AI tool and start automating Figma designs.
+
+<Steps>
+
+### Install the Figma Plugin
+
+1. Open **Figma Desktop** app
+2. Go to **Plugins → Development → Import plugin from manifest...**
+3. Select the `manifest.json` file from the plugin directory
+4. The plugin will appear in your Plugins menu
+
+{/* 📸 占位：Figma 菜单中导入插件的截图 — 展示 Plugins → Development → Import plugin from manifest 的操作路径 */}
+
+### Open the Plugin
+
+Launch the plugin from **Plugins → design-pilot**. You'll see the MCP panel with:
+
+- Connection status (should show <Badge type="success">ONLINE</Badge>)
+- A Token is automatically generated
+- MCP Configuration JSON ready to copy
+
+{/* 📸 占位：插件打开后的 MCP 面板截图 — 展示 ONLINE 状态、Token、MCP Configuration 区域 */}
+
+### Copy MCP Configuration
+
+In the plugin panel, find the **MCP CONFIGURATION** section and click **Copy**. The JSON looks like:
+
+```json title="MCP Configuration" {3}
+{
+  "mcpServers": {
+    "design-pilot": {
+      "url": "https://vibe-design.up.railway.app/mcp/<your-token>"
+    }
+  }
+}
+```
+
+:::tip
+The `<your-token>` is automatically generated. Just click **Copy** in the plugin panel — no manual editing needed.
+:::
+
+### Configure Your AI Tool
+
+<Tabs>
+  <Tab label="Claude Code">
+
+Paste the MCP configuration into your Claude Code MCP settings. Claude Code will automatically detect the 14 design-pilot tools.
+
+```bash
+# Or add via CLI
+claude mcp add-json design-pilot '{"url":"https://vibe-design.up.railway.app/mcp/<your-token>"}'
+```
+
+  </Tab>
+  <Tab label="Cursor">
+
+1. In Cursor, go to **Settings → MCP**
+2. Click **Add new MCP server**
+3. Paste the design-pilot configuration
+4. Cursor will connect and expose the design tools in Composer
+
+  </Tab>
+  <Tab label="Other MCP Clients">
+
+Any MCP-compatible AI tool can connect to design-pilot. Simply add the MCP server URL from the plugin panel to your tool's MCP configuration.
+
+  </Tab>
+</Tabs>
+
+### Start Designing
+
+Now you can use natural language in your AI tool to control Figma:
+
+:::tip Example Commands
+- *"Create a card component with a title, description, and button"*
+- *"Take a screenshot of the current page"*
+- *"Find all unique colors used in this design"*
+- *"Export the selected frame as PNG"*
+:::
+
+</Steps>

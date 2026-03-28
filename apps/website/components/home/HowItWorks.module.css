@@ -1,0 +1,98 @@
+.section {
+  padding: var(--dp-section-padding);
+  background: var(--dp-bg-secondary);
+}
+
+.container {
+  max-width: var(--dp-max-width);
+  margin: 0 auto;
+}
+
+.title {
+  composes: sectionTitle from './shared.module.css';
+}
+
+.steps {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  position: relative;
+}
+
+.step {
+  flex: 1;
+  text-align: center;
+  position: relative;
+  padding: 0 8px;
+}
+
+.stepNumber {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--dp-bg-card);
+  border: 2px solid var(--dp-brand);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--dp-brand-light);
+  margin-bottom: 16px;
+}
+
+.stepIconWrap {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: var(--dp-bg-card);
+  border: 1px solid var(--dp-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+}
+
+.stepTitle {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--dp-text-primary);
+  margin-bottom: 8px;
+}
+
+.stepDesc {
+  font-size: 14px;
+  color: var(--dp-text-secondary);
+  line-height: 1.6;
+}
+
+.connector {
+  position: absolute;
+  top: 24px;
+  left: calc(33.33% + 24px);
+  width: calc(33.33% - 48px);
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--dp-brand) 0,
+    var(--dp-brand) 6px,
+    transparent 6px,
+    transparent 12px
+  );
+}
+
+.connector2 {
+  composes: connector;
+  left: calc(66.66% + 24px);
+}
+
+@media (max-width: 768px) {
+  .steps {
+    flex-direction: column;
+    gap: 32px;
+  }
+
+  .connector, .connector2 {
+    display: none;
+  }
+}

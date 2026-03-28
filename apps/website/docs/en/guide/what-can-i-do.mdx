@@ -1,0 +1,68 @@
+import { Badge } from '@theme';
+
+# What Can I Do?
+
+design-pilot provides **14 powerful tools** that let AI agents read, create, and modify your Figma designs.
+
+## 🎨 Design — Create & Modify
+
+Use natural language to create and modify design elements:
+
+- **Batch operations** — Insert, update, replace, move, delete, and clone nodes in a single command
+- **Supported types** — Frames, rectangles, ellipses, text, images, lines, and more
+- **Properties** — Colors, sizes, positions, fonts, effects, auto-layout, and constraints
+- **Image fills** — Set image fills from URLs
+
+:::tip Try it
+*"Create a 400×300 card with a blue header, white body, and a 'Submit' button"*
+:::
+
+## 🔍 Query — Read & Analyze
+
+- **Search nodes** — Find elements by name pattern or read specific nodes by ID
+- **Editor state** — Get current page info, selection, viewport, and file details
+- **Screenshots** — Capture PNG screenshots of any node for visual verification
+- **Layout analysis** — Detect overlapping elements and clipping issues
+
+:::tip Try it
+*"Show me a screenshot of the login page"* or *"What's currently selected?"*
+:::
+
+## 🎯 Design System — Variables & Styles
+
+- **Variables** — Read and manage variable collections (colors, numbers, strings)
+- **Styles** — Access local paint, text, effect, and grid styles
+- **Components** — List local components and their property definitions
+
+:::tip Try it
+*"List all color variables"* or *"What components exist in this file?"*
+:::
+
+## 🔄 Canvas — Search & Replace
+
+- **Find empty space** — Locate available canvas area in any direction
+- **Property audit** — Discover unique colors, fonts, and spacing values
+- **Global replace** — Find and replace design properties across the entire file
+
+:::tip Try it
+*"Find all unique fonts in the design"* or *"Replace #FF0000 with #0066FF everywhere"*
+:::
+
+## 📤 Export — Share Your Work
+
+- **Export nodes** — Export as PNG, SVG, or PDF with scale control
+- **Viewport control** — Set viewport position, zoom level, or zoom to a specific node
+
+:::tip Try it
+*"Export the hero section as 2x PNG"* or *"Zoom to the navigation bar"*
+:::
+
+## Tool Reference <Badge type="info">14 tools</Badge>
+
+| Category | Tools | Description |
+|----------|-------|-------------|
+| Design | `batch_design` | Create, update, delete, move, clone nodes |
+| Read | `batch_get`, `get_screenshot`, `snapshot_layout`, `get_editor_state` | Query design data |
+| Style | `get_variables`, `set_variables`, `get_local_styles`, `get_local_components` | Design system |
+| Canvas | `find_empty_space`, `search_all_unique_properties`, `replace_all_matching_properties` | Canvas operations |
+| Export | `export_nodes`, `set_viewport` | Export and navigation |

@@ -1,0 +1,72 @@
+import { Tabs, Tab } from '@theme';
+
+# MCP Configuration
+
+## What is MCP?
+
+MCP (Model Context Protocol) is a standard that lets AI tools connect to external services. design-pilot uses MCP to expose Figma design tools to AI agents like Claude Code and Cursor.
+
+## Configuration Format
+
+The MCP configuration is a JSON object that tells your AI tool where to find design-pilot:
+
+```json title="MCP Configuration" {3}
+{
+  "mcpServers": {
+    "design-pilot": {
+      "url": "https://vibe-design.up.railway.app/mcp/<your-token>"
+    }
+  }
+}
+```
+
+:::warning
+The `<your-token>` is unique to your session and **may expire**. If your AI tool reports connection errors, copy a fresh configuration from the Figma plugin.
+:::
+
+## Setup by AI Tool
+
+<Tabs>
+  <Tab label="Claude Code">
+
+1. Open the Figma plugin and click **Copy** in MCP Configuration
+2. In Claude Code, paste the configuration into your MCP settings
+3. Claude Code will automatically discover the 14 design-pilot tools
+4. Start chatting with Claude about your Figma designs
+
+```bash
+# Alternative: CLI setup
+claude mcp add-json design-pilot '{"url":"https://vibe-design.up.railway.app/mcp/<your-token>"}'
+```
+
+  </Tab>
+  <Tab label="Cursor">
+
+1. Open the Figma plugin and click **Copy** in MCP Configuration
+2. In Cursor, go to **Settings → MCP**
+3. Click **Add new MCP server** and paste the configuration
+4. Cursor will connect and expose the design tools in Composer
+
+  </Tab>
+  <Tab label="Other MCP Clients">
+
+Any tool supporting the MCP protocol can connect to design-pilot. Add the server URL as a Streamable HTTP MCP endpoint:
+
+```
+https://vibe-design.up.railway.app/mcp/<your-token>
+```
+
+  </Tab>
+</Tabs>
+
+## Verify Connection
+
+After configuration, verify the connection:
+
+1. Check the Figma plugin — the Activity log should show connection events
+2. In your AI tool, try a simple command: *"What page am I on in Figma?"*
+3. If the AI responds with your Figma file info, the connection is working ✅
+
+:::tip
+If you see the plugin shows <strong>ONLINE</strong> and Activity log shows **"Channel joined"**, the connection is ready.
+:::
