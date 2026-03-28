@@ -17,6 +17,7 @@
     "build:figma-plugin": "turbo build --filter=@vibe-design/figma-plugin",
     "build:server": "turbo build --filter=@vibe-design/server",
     "build:website": "turbo build --filter=@vibe-design/website",
+    "build:mastergo-plugin": "turbo build --filter=@vibe-design/mastergo-plugin",
     "changeset": "changeset",
     "changeset:version": "changeset version",
     "changeset:publish": "changeset publish",
