@@ -1,53 +1,31 @@
 import { defineConfig } from '@rspress/core';
-import path from 'path';
 
 export default defineConfig({
   root: 'docs',
-  title: 'design-pilot',
-  description: 'AI-driven Figma automation via natural language',
+  lang: 'en',
+  locales: [
+    {
+      lang: 'en',
+      label: 'English',
+      title: 'design-pilot',
+      description: 'AI-driven Figma automation via natural language',
+    },
+    {
+      lang: 'zh',
+      label: '简体中文',
+      title: 'design-pilot',
+      description: '通过自然语言驱动的 Figma 自动化设计工具',
+    },
+  ],
   icon: '',
   logoText: 'design-pilot',
   outDir: 'doc_build',
-  globalUIComponents: [
-    path.join(__dirname, 'components', 'LangProvider.tsx'),
-  ],
   builderConfig: {
     dev: {
       hmr: false,
     },
   },
   themeConfig: {
-    nav: [
-      {
-        text: 'Guide',
-        link: '/guide/getting-started',
-      },
-    ],
-    sidebar: {
-      '/guide/': [
-        {
-          text: 'Guide',
-          items: [
-            {
-              text: 'Getting Started',
-              link: '/guide/getting-started',
-            },
-            {
-              text: 'What Can I Do?',
-              link: '/guide/what-can-i-do',
-            },
-            {
-              text: 'MCP Configuration',
-              link: '/guide/mcp-config',
-            },
-            {
-              text: 'Troubleshooting',
-              link: '/guide/troubleshooting',
-            },
-          ],
-        },
-      ],
-    },
     socialLinks: [
       {
         icon: 'github',
@@ -57,8 +35,5 @@ export default defineConfig({
     ],
     darkMode: true,
     enableScrollToTop: true,
-    footer: {
-      message: '<p>MIT Licensed | design-pilot</p>',
-    },
   },
 });

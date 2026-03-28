@@ -16,7 +16,7 @@
     "isolatedModules": true,
     "strict": true
   },
-  "include": ["docs", "theme", "i18n", "components", "rspress.config.ts"],
+  "include": ["docs", "theme", "components", "hooks", "rspress.config.ts"],
   "mdx": {
     "checkMdx": true
   }
