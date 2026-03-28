@@ -2,12 +2,17 @@ import { state } from './state.js';
 import { log, updateStats } from './ui-renderer.js';
 
 /**
- * Bridge between code.ts (Figma sandbox) and WebSocket.
+ * Bridge between code.ts (Figma/MasterGo sandbox) and WebSocket.
  * Handles messages from code.ts → WS relay and relay → code.ts.
+ * 
+ * Compatibility note:
+ * - Figma: postMessage wraps data in { pluginMessage: ... }
+ * - MasterGo: postMessage sends data directly
  */
 export function setupMessageBridge(): void {
   window.onmessage = (event: MessageEvent) => {
-    const msg = event.data?.pluginMessage;
+    // Compatible with both Figma (pluginMessage wrapper) and MasterGo (direct data)
+    const msg = event.data?.pluginMessage ?? event.data;
     if (!msg) return;
 
     if (msg.type === 'ws-send' && state.ws && state.ws.readyState === WebSocket.OPEN) {
