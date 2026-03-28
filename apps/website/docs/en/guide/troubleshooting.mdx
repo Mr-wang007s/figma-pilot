@@ -1,0 +1,63 @@
+# Troubleshooting
+
+Common issues and their solutions when using design-pilot.
+
+<details>
+<summary><strong>Plugin Won't Connect</strong> — Shows "OFFLINE" or "Connecting..."</summary>
+
+1. **Check your internet connection** — The plugin needs to reach `vibe-design.up.railway.app`
+2. **Restart the plugin** — Close and reopen the plugin from the Figma menu
+3. **Check the server** — Visit `https://vibe-design.up.railway.app/health` in your browser. If it returns OK, the server is running
+4. **Firewall/VPN** — Some corporate networks block WebSocket connections. Try disabling your VPN or using a different network
+
+</details>
+
+<details>
+<summary><strong>Token Generation Failed</strong> — MCP Configuration is empty</summary>
+
+1. **Wait a moment** — Token generation happens on plugin launch. Wait a few seconds
+2. **Reconnect** — Click "Disconnect" then "Connect" to regenerate the token
+3. **Check Activity log** — Look for error messages that might indicate the issue
+
+</details>
+
+<details>
+<summary><strong>Server Unreachable</strong> — AI tool reports "connection refused"</summary>
+
+1. **Verify the URL** — Make sure the MCP URL matches what's shown in the plugin panel
+2. **Check token validity** — Tokens expire. Copy a fresh configuration from the plugin
+3. **Server cold start** — Railway may scale down after inactivity. The first request may take 10-20 seconds. Try again
+
+:::info
+The server is hosted on Railway and may take up to 20 seconds to wake up from a cold start. This is normal for the first request after a period of inactivity.
+:::
+
+</details>
+
+<details>
+<summary><strong>Disconnected Status</strong> — Plugin was connected but shows "OFFLINE"</summary>
+
+1. **Auto-reconnect** — The plugin will try to reconnect automatically (up to 5 attempts)
+2. **Manual reconnect** — Click "Connect" to re-establish the connection
+3. **Check Figma** — Make sure Figma Desktop is still running and connected to the internet
+4. **Network change** — If you switched WiFi or came out of sleep mode, reconnect manually
+
+</details>
+
+<details>
+<summary><strong>Tool Call Timeout</strong> — AI tool reports timeout</summary>
+
+1. **Check plugin status** — The Figma plugin must be open and connected for tools to work
+2. **Reduce complexity** — Large batch operations may timeout. Try breaking them into smaller steps
+3. **Screenshot timeout** — Very large pages may take longer to screenshot. Try zooming to a specific section first
+4. **Reconnect** — If the WebSocket connection was dropped, reconnect the plugin
+
+</details>
+
+## Still Need Help?
+
+:::info
+If you're still experiencing issues:
+- Check the [GitHub Issues](https://github.com/Mr-wang007s/figma-pilot/issues) for known problems
+- Open a new issue with your error details and Activity log
+:::

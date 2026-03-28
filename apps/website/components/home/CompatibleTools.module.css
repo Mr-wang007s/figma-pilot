@@ -1,0 +1,74 @@
+.section {
+  padding: var(--dp-section-padding);
+  background: var(--dp-bg-primary);
+}
+
+.container {
+  max-width: var(--dp-max-width);
+  margin: 0 auto;
+  text-align: center;
+}
+
+.title {
+  composes: sectionTitle from './shared.module.css';
+}
+
+.logos {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 40px;
+  flex-wrap: wrap;
+  margin-bottom: 32px;
+}
+
+.toolCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 28px;
+  border-radius: 12px;
+  border: 1px solid var(--dp-border);
+  background: var(--dp-bg-card);
+  transition: border-color 0.2s, transform 0.2s;
+  min-width: 120px;
+}
+
+.toolCard:hover {
+  border-color: var(--dp-border-hover);
+  transform: translateY(-2px);
+}
+
+.toolIconWrap {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.toolName {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dp-text-primary);
+}
+
+.note {
+  font-size: 14px;
+  color: var(--dp-text-secondary);
+  line-height: 1.6;
+}
+
+@media (max-width: 540px) {
+  .logos {
+    gap: 16px;
+  }
+
+  .toolCard {
+    padding: 14px 20px;
+    min-width: 100px;
+  }
+}

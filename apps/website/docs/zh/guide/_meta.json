@@ -1,0 +1,6 @@
+[
+  { "type": "file", "name": "getting-started", "label": "gettingStarted" },
+  { "type": "file", "name": "what-can-i-do", "label": "whatCanIDo" },
+  { "type": "file", "name": "mcp-config", "label": "mcpConfig" },
+  { "type": "file", "name": "troubleshooting", "label": "troubleshooting" }
+]
