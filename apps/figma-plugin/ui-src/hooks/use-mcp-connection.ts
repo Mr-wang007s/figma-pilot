@@ -344,11 +344,12 @@ export function useMcpConnection({
 
   scheduleReconnectRef.current = scheduleReconnect;
 
-  /* ── Message bridge (Figma sandbox ↔ WebSocket) ── */
+  /* ── Message bridge (Figma/MasterGo sandbox ↔ WebSocket) ── */
   useEffect(() => {
     const handler = (event: MessageEvent) => {
-      const msg = event.data?.pluginMessage;
-      if (!msg) return;
+      // Compatible with both Figma (pluginMessage wrapper) and MasterGo (direct data)
+      const msg = event.data?.pluginMessage ?? event.data;
+      if (!msg || !msg.type) return;
 
       if (msg.type === 'ws-send' && wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
         const respData = msg.data;

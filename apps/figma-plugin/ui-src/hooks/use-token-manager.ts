@@ -42,7 +42,8 @@ export function useTokenManager(
         resolve(null);
       }, timeoutMs);
       const handler = (event: MessageEvent) => {
-        const msg = event.data?.pluginMessage;
+        // Compatible with both Figma (pluginMessage wrapper) and MasterGo (direct data)
+        const msg = event.data?.pluginMessage ?? event.data;
         if (msg?.type === 'user-id' && msg.data) {
           clearTimeout(timeout);
           window.removeEventListener('message', handler);
