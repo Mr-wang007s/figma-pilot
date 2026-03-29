@@ -37,6 +37,12 @@ export interface TestLogger {
   log: (msg: string, cls?: string) => void;
 }
 
+/** Options passed through to all test runners. */
+export interface RunOptions {
+  /** When true, E2E tests will NOT delete created nodes — useful for manual inspection. */
+  skipCleanup?: boolean;
+}
+
 export interface TestResult {
   name: string;
   passed: boolean;
@@ -47,6 +53,7 @@ export interface TestResult {
 export type TestCase = (
   transport: Transport,
   logger: TestLogger,
+  options?: RunOptions,
 ) => Promise<TestResult>;
 
 /* ── E2E step types ── */

@@ -3,7 +3,7 @@
  * All communication goes through the injected Transport.
  */
 
-import type { Transport, TestLogger, TestCase, E2EStep, StepFn } from './types.js';
+import type { Transport, TestLogger, TestCase, E2EStep, StepFn, RunOptions } from './types.js';
 import { errorMsg } from './helpers.js';
 
 /* ── Node ID utilities ── */
@@ -63,7 +63,7 @@ export function e2eTest(
   name: string,
   runner: (step: StepFn, transport: Transport) => Promise<string[]>,
 ): TestCase {
-  return async (transport: Transport, logger: TestLogger) => {
+  return async (transport: Transport, logger: TestLogger, options?: RunOptions) => {
     const start = Date.now();
     const steps: E2EStep[] = [];
     let cleanupIds: string[] = [];
@@ -97,7 +97,11 @@ export function e2eTest(
       logger.log(`  ✗ runner error: ${errorMsg(err)}`, 'error');
     } finally {
       if (cleanupIds.length > 0) {
-        await cleanupNodes(cleanupIds, transport);
+        if (options?.skipCleanup) {
+          logger.log(`  ⏭ Cleanup skipped — ${cleanupIds.length} node(s) kept for manual inspection`, 'detail');
+        } else {
+          await cleanupNodes(cleanupIds, transport);
+        }
       }
     }
 

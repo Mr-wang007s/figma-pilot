@@ -14,11 +14,13 @@ import type { Transport, CommandResponse } from '@vibe-design/plugin-tests';
 
 export interface ApiTestContext {
   log: (msg: string, cls?: string) => void;
+  /** When true, E2E tests will keep created nodes on canvas for manual inspection. */
+  skipCleanup?: boolean;
 }
 
 export async function runApiTests(ctx: ApiTestContext): Promise<void> {
   const transport = createPostMessageTransport();
-  await runAllTests(transport, { log: ctx.log });
+  await runAllTests(transport, { log: ctx.log }, { skipCleanup: ctx.skipCleanup });
 }
 
 /* ── Transport implementation (postMessage bridge) ── */

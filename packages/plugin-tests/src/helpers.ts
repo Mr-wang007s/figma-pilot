@@ -3,7 +3,7 @@
  * All communication goes through the injected Transport — no browser APIs here.
  */
 
-import type { Transport, TestCase, TestLogger, TestResult } from './types.js';
+import type { Transport, TestCase, TestLogger, TestResult, RunOptions } from './types.js';
 
 /* ── Generic utilities ── */
 
@@ -84,12 +84,13 @@ export async function runTests(
   tests: TestCase[],
   transport: Transport,
   logger: TestLogger,
+  options?: RunOptions,
 ): Promise<{ passed: number; failed: number; total: number }> {
   let passed = 0;
   let failed = 0;
 
   for (const test of tests) {
-    const result = await test(transport, logger);
+    const result = await test(transport, logger, options);
     const icon = result.passed ? '✅' : '❌';
     const status = result.passed ? 'success' : 'error';
     logger.log(`${icon} ${result.name} (${result.duration}ms)`, status);
