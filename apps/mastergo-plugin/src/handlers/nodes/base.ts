@@ -7,7 +7,7 @@
 
 import { hexToRgb } from '../../utils/color.js';
 
-/** Normalize a fill/stroke paint value from DSL shorthand to Figma Paint[] */
+/** Normalize a fill/stroke paint value from DSL shorthand to MasterGo Paint[] */
 export function normalizePaints(value: unknown): Paint[] | null {
   if (value === null || value === undefined) return null;
 
@@ -19,8 +19,8 @@ export function normalizePaints(value: unknown): Paint[] | null {
   // String shorthand: "#RRGGBB" or "linear-gradient(...)"
   if (typeof value === 'string') {
     if (value.startsWith('#')) {
-      const color = hexToRgb(value);
-      return [{ type: 'SOLID', color, alpha: 1, isVisible: true } as unknown as SolidPaint];
+      const rgb = hexToRgb(value);
+      return [{ type: 'SOLID', color: { r: rgb.r, g: rgb.g, b: rgb.b, a: 1 } } as unknown as SolidPaint];
     }
     // For now, ignore gradient strings — just return empty
     return [];
@@ -38,25 +38,24 @@ function normalizeSinglePaint(raw: Record<string, unknown>): Paint {
   const type = (raw.type as string) || 'SOLID';
 
   if (type === 'SOLID') {
-    let color: RGB;
+    let r = 0, g = 0, b = 0, a = 1;
     if (raw.color && typeof raw.color === 'object') {
       const c = raw.color as Record<string, unknown>;
-      color = {
-        r: Number(c.r) || 0,
-        g: Number(c.g) || 0,
-        b: Number(c.b) || 0,
-      };
+      r = Number(c.r) || 0;
+      g = Number(c.g) || 0;
+      b = Number(c.b) || 0;
+      a = c.a !== undefined ? Number(c.a) : (raw.alpha !== undefined ? Number(raw.alpha) : (raw.opacity !== undefined ? Number(raw.opacity) : 1));
     } else if (typeof raw.color === 'string' && (raw.color as string).startsWith('#')) {
-      color = hexToRgb(raw.color as string);
-    } else {
-      color = { r: 0, g: 0, b: 0 };
+      const rgb = hexToRgb(raw.color as string);
+      r = rgb.r;
+      g = rgb.g;
+      b = rgb.b;
     }
 
+    // MasterGo format: { type: 'SOLID', color: { r, g, b, a } }
     return {
       type: 'SOLID',
-      color,
-      alpha: raw.opacity !== undefined ? Number(raw.opacity) : 1,
-      isVisible: raw.visible !== undefined ? Boolean(raw.visible) : true,
+      color: { r, g, b, a },
     } as unknown as SolidPaint;
   }
 
@@ -69,7 +68,13 @@ function applyFillShorthand(node: SceneNode, value: unknown): void {
   if (!('fills' in node)) return;
   const paints = normalizePaints(value);
   if (paints) {
-    (node as GeometryMixin).fills = paints;
+    console.log('[VibeDesign] Setting fills:', JSON.stringify(paints));
+    try {
+      (node as GeometryMixin).fills = paints;
+      console.log('[VibeDesign] fills set OK, result:', JSON.stringify((node as GeometryMixin).fills));
+    } catch (e) {
+      console.error('[VibeDesign] fills set FAILED:', e);
+    }
   }
 }
 
@@ -143,7 +148,15 @@ export async function applyBaseProps(node: SceneNode, props: Record<string, unkn
         case 'fills': {
           if (!('fills' in node)) break;
           const paints = normalizePaints(value);
-          if (paints) (node as GeometryMixin).fills = paints;
+          if (paints) {
+            console.log('[VibeDesign] Setting fills via "fills" key:', JSON.stringify(paints));
+            try {
+              (node as GeometryMixin).fills = paints;
+              console.log('[VibeDesign] fills via "fills" key OK');
+            } catch (e) {
+              console.error('[VibeDesign] fills via "fills" key FAILED:', e);
+            }
+          }
           break;
         }
         case 'fill':

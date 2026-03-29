@@ -1,9 +1,12 @@
 import { useState, useCallback } from 'react';
 import { ENV_CONFIG } from '../config';
+import { runApiTests } from '../api-tester';
 
 interface DevToolbarProps {
   currentUrl: string;
   onApply: (url: string) => void;
+  token?: string | null;
+  log?: (msg: string, cls?: string) => void;
 }
 
 const presets = [
@@ -11,8 +14,9 @@ const presets = [
   { key: 'local', label: 'Local', style: 'bg-emerald-500 text-white' },
 ] as const;
 
-export function DevToolbar({ currentUrl, onApply }: DevToolbarProps) {
+export function DevToolbar({ currentUrl, onApply, token, log }: DevToolbarProps) {
   const [draft, setDraft] = useState(currentUrl);
+  const [isTesting, setIsTesting] = useState(false);
   const isDirty = draft !== currentUrl;
 
   const handleApply = useCallback(() => {
@@ -38,6 +42,16 @@ export function DevToolbar({ currentUrl, onApply }: DevToolbarProps) {
     [onApply],
   );
 
+  const handleTestApi = useCallback(async () => {
+    if (!log || isTesting) return;
+    setIsTesting(true);
+    try {
+      await runApiTests({ log });
+    } finally {
+      setIsTesting(false);
+    }
+  }, [log, isTesting]);
+
   return (
     <div className="flex flex-col gap-1.5 rounded-lg border border-subtle bg-surface-3 px-2.5 py-2 animate-slide-up">
       {/* Label row */}
@@ -59,6 +73,20 @@ export function DevToolbar({ currentUrl, onApply }: DevToolbarProps) {
               {label}
             </button>
           ))}
+          {log && (
+            <button
+              onClick={handleTestApi}
+              disabled={isTesting}
+              className={`rounded px-2 py-0.5 text-[9px] font-semibold tracking-wide transition-all duration-200 ${
+                isTesting
+                  ? 'bg-amber-600 text-white animate-pulse cursor-wait'
+                  : 'bg-surface-0 text-amber-400 hover:bg-amber-500/20 hover:text-amber-300'
+              }`}
+              title="Run API test suite"
+            >
+              {isTesting ? 'Testing…' : 'Test'}
+            </button>
+          )}
         </div>
       </div>
 

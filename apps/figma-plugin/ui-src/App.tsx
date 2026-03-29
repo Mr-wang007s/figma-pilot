@@ -13,6 +13,7 @@ export default function App() {
   const {
     state,
     mcpUrl,
+    log,
     clearLog,
     toggleConnection,
     copyConfig,
@@ -37,6 +38,8 @@ export default function App() {
             <DevToolbar
               currentUrl={state.cloudBaseUrl}
               onApply={setCustomUrl}
+              token={state.currentToken}
+              log={log}
             />
           </div>
         )}

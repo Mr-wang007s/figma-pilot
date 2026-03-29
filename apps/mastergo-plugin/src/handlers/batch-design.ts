@@ -8,18 +8,23 @@ const MAX_OPERATIONS = 25;
 
 export function registerBatchDesignHandlers(): void {
   registerHandler('BATCH_DESIGN', async (params) => {
+    console.log('[VibeDesign][BATCH_DESIGN] Handler entered');
     const { operations: dslString } = params as { operations: string };
 
     if (!dslString || typeof dslString !== 'string') {
       throw Object.assign(new Error('Missing or invalid "operations" parameter'), { code: 'INVALID_PARAMS' });
     }
 
+    console.log('[VibeDesign][BATCH_DESIGN] DSL input:', dslString.slice(0, 300));
+
     // Parse DSL
     let operations: ParsedOperation[];
     try {
       operations = parseBatchDSL(dslString);
+      console.log(`[VibeDesign][BATCH_DESIGN] Parsed ${operations.length} operations:`, JSON.stringify(operations).slice(0, 500));
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
+      console.error('[VibeDesign][BATCH_DESIGN] DSL parse error:', msg);
       throw Object.assign(new Error(`DSL parse error: ${msg}`), { code: 'PARSE_ERROR' });
     }
 
@@ -38,8 +43,10 @@ export function registerBatchDesignHandlers(): void {
     // Validate bindings
     try {
       validateBindings(operations);
+      console.log('[VibeDesign][BATCH_DESIGN] Bindings validated OK');
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
+      console.error('[VibeDesign][BATCH_DESIGN] Binding validation error:', msg);
       throw Object.assign(new Error(`Binding validation error: ${msg}`), { code: 'PARSE_ERROR' });
     }
 
@@ -47,6 +54,8 @@ export function registerBatchDesignHandlers(): void {
     const bindings = new Map<string, SceneNode>();
     bindings.set('body', mg.document.currentPage as unknown as SceneNode);
     bindings.set('document', mg.document.currentPage as unknown as SceneNode);
+
+    console.log('[VibeDesign][BATCH_DESIGN] currentPage:', mg.document.currentPage?.name, 'id:', mg.document.currentPage?.id);
 
     const results: Array<{
       line: number;
@@ -60,8 +69,11 @@ export function registerBatchDesignHandlers(): void {
     const allWarnings: string[] = [];
 
     try {
-      for (const op of operations) {
+      for (let i = 0; i < operations.length; i++) {
+        const op = operations[i];
+        console.log(`[VibeDesign][BATCH_DESIGN] Executing op ${i + 1}/${operations.length}: ${op.op}(${op.target}) binding=${op.binding || 'none'}`);
         const result = await executeOperation(op, bindings, createdNodes);
+        console.log(`[VibeDesign][BATCH_DESIGN] Op ${i + 1} result: nodeId=${result.nodeId} nodeType=${result.nodeType} warnings=${result.warnings?.join(', ') || 'none'}`);
         results.push(result);
         if (result.warnings) allWarnings.push(...result.warnings);
       }
@@ -71,11 +83,15 @@ export function registerBatchDesignHandlers(): void {
         try { node.remove(); } catch { /* already removed */ }
       }
       const msg = error instanceof Error ? error.message : String(error);
+      const stack = error instanceof Error ? error.stack : undefined;
       const code = (error as { code?: string })?.code || 'INTERNAL_ERROR';
+      console.error(`[VibeDesign][BATCH_DESIGN] Operation failed, rolled back ${createdNodes.length} nodes:`, msg);
+      if (stack) console.error('[VibeDesign][BATCH_DESIGN] Stack:', stack);
       throw Object.assign(new Error(`Operation failed (rolled back ${createdNodes.length} nodes): ${msg}`), { code });
     }
 
     // Serialize created/modified nodes for response (depth 2)
+    console.log(`[VibeDesign][BATCH_DESIGN] Serializing ${results.length} result nodes…`);
     const resultNodes: Array<Record<string, unknown> | null> = [];
     for (const r of results) {
       if (!r.nodeId) continue;
@@ -84,6 +100,8 @@ export function registerBatchDesignHandlers(): void {
         if (node) resultNodes.push(serializeNode(node as SceneNode, { depth: 2 }));
       } catch { /* node might have been moved/deleted */ }
     }
+
+    console.log(`[VibeDesign][BATCH_DESIGN] Done. ${resultNodes.length} nodes serialized, ${allWarnings.length} warnings`);
 
     return {
       results,

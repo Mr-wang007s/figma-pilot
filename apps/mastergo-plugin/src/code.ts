@@ -34,9 +34,37 @@ function init() {
     height: 520,
   });
 
+  // ── Proactively push editor info & userId to UI ──────────────
+  // MasterGo's message bridge may not relay UI→Sandbox requests
+  // reliably during early init, so we push data from sandbox side.
+  setTimeout(() => {
+    mg.ui.postMessage({
+      type: 'editor-info',
+      data: {
+        editorType: 'mastergo',
+        fileName: mg.document?.name ?? '(unknown)',
+        currentPage: mg.document?.currentPage?.name ?? '(unknown)',
+      },
+    });
+    mg.ui.postMessage({
+      type: 'user-id',
+      data: {
+        userId: mg.currentUser?.id != null ? String(mg.currentUser.id) : null,
+      },
+    });
+    console.log('[VibeDesign] Proactively pushed editor-info & user-id to UI');
+  }, 500);
+
   // ── Message handler from ui.html ──────────────────────────────
 
-  mg.ui.onmessage = async (msg: { type: string; data?: unknown }) => {
+  mg.ui.onmessage = async (raw: unknown) => {
+    // MasterGo passes the full { pluginMessage: ... } wrapper (unlike Figma which unwraps it).
+    // Compatibility: accept both wrapped and unwrapped formats.
+    const rawObj = raw as Record<string, unknown>;
+    const msg = (rawObj?.pluginMessage ?? rawObj) as { type: string; data?: unknown };
+
+    console.log(`[VibeDesign] onmessage type="${msg?.type}"`);
+
     // WebSocket command forwarded from ui.html
     if (msg.type === 'ws-message' && msg.data) {
       const command = msg.data as {
@@ -48,17 +76,24 @@ function init() {
       };
 
       console.log(`[VibeDesign] CMD ← ${command.command} (${command.id})`);
+      console.log(`[VibeDesign] CMD params:`, JSON.stringify(command.params).slice(0, 500));
 
       // Notify UI that code.ts received the command
       mg.ui.postMessage({
         type: 'log',
         level: 'info',
-        message: `code.ts: Received ${command.command}, executing handler…`,
+        message: `code.ts: Received ${command.command} [${command.id}], executing handler…`,
       });
 
       const startTime = Date.now();
 
       try {
+        mg.ui.postMessage({
+          type: 'log',
+          level: 'info',
+          message: `code.ts: Calling handleCommand("${command.command}")…`,
+        });
+
         const result = await handleCommand(command.command, command.params);
         const elapsed = Date.now() - startTime;
 
@@ -67,27 +102,39 @@ function init() {
         mg.ui.postMessage({
           type: 'log',
           level: 'success',
-          message: `code.ts: Handler ${command.command} completed in ${elapsed}ms`,
+          message: `code.ts: Handler ${command.command} OK in ${elapsed}ms, sending response…`,
         });
+
+        const response = {
+          id: uuid(),
+          type: 'RESPONSE',
+          channelId: command.channelId,
+          timestamp: Date.now(),
+          requestId: command.id,
+          success: true,
+          data: result,
+        };
+
+        console.log(`[VibeDesign] Sending RESPONSE for ${command.command}, requestId=${command.id}, dataKeys=${result ? Object.keys(result as object) : 'null'}`);
 
         mg.ui.postMessage({
           type: 'ws-send',
-          data: {
-            id: uuid(),
-            type: 'RESPONSE',
-            channelId: command.channelId,
-            timestamp: Date.now(),
-            requestId: command.id,
-            success: true,
-            data: result,
-          },
+          data: response,
+        });
+
+        mg.ui.postMessage({
+          type: 'log',
+          level: 'success',
+          message: `code.ts: Response sent for ${command.command} [${command.id}]`,
         });
       } catch (error) {
         const elapsed = Date.now() - startTime;
         const errMsg = error instanceof Error ? error.message : String(error);
+        const errStack = error instanceof Error ? error.stack : undefined;
         const errCode = (error as { code?: string })?.code || 'INTERNAL_ERROR';
 
         console.error(`[VibeDesign] ERR ${command.command}: ${errMsg}`);
+        if (errStack) console.error(`[VibeDesign] Stack: ${errStack}`);
 
         mg.ui.postMessage({
           type: 'log',
@@ -95,17 +142,25 @@ function init() {
           message: `code.ts: Handler ${command.command} FAILED in ${elapsed}ms — [${errCode}] ${errMsg}`,
         });
 
+        const errorResponse = {
+          id: uuid(),
+          type: 'RESPONSE',
+          channelId: command.channelId,
+          timestamp: Date.now(),
+          requestId: command.id,
+          success: false,
+          error: { code: errCode, message: errMsg },
+        };
+
         mg.ui.postMessage({
           type: 'ws-send',
-          data: {
-            id: uuid(),
-            type: 'RESPONSE',
-            channelId: command.channelId,
-            timestamp: Date.now(),
-            requestId: command.id,
-            success: false,
-            error: { code: errCode, message: errMsg },
-          },
+          data: errorResponse,
+        });
+
+        mg.ui.postMessage({
+          type: 'log',
+          level: 'error',
+          message: `code.ts: Error response sent for ${command.command} [${command.id}]`,
         });
       }
 
@@ -120,6 +175,7 @@ function init() {
 
     // UI requests current editor context (quick info for status panel)
     if (msg.type === 'get-editor-info') {
+      console.log('[VibeDesign] get-editor-info request');
       mg.ui.postMessage({
         type: 'editor-info',
         data: {
@@ -142,10 +198,12 @@ function init() {
 
     // UI requests userId for token generation
     if (msg.type === 'get-user-id') {
+      const userId = mg.currentUser?.id;
+      console.log('[VibeDesign] get-user-id request, currentUser:', mg.currentUser, 'userId:', userId);
       mg.ui.postMessage({
         type: 'user-id',
         data: {
-          userId: mg.currentUser?.id ?? null,
+          userId: userId != null ? String(userId) : null,
         },
       });
       return;

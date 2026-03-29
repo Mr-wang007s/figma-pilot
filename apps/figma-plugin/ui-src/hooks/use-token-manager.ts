@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ENV_CONFIG } from '../config';
 
 /* ── Types ── */
@@ -23,7 +23,7 @@ const PLATFORM = 'figma';
  *   2. Lookup by userId if localStorage cleared
  *   3. Generate brand-new token for new users
  *
- * Also handles userId retrieval from Figma sandbox with retry.
+ * Also handles userId retrieval from Figma/MasterGo sandbox with retry.
  */
 export function useTokenManager(
   log: (msg: string, cls?: string) => void,
@@ -32,22 +32,60 @@ export function useTokenManager(
   const [fetchingToken, setFetchingToken] = useState(false);
   const fetchingRef = useRef(false);
   const userIdRef = useRef<string | null>(null);
+  const userIdResolversRef = useRef<Array<(id: string) => void>>([]);
 
-  /* ── Get userId from Figma sandbox ── */
+  /* ── Listen for proactive user-id push from sandbox (MasterGo) ── */
+  useEffect(() => {
+    const handler = (event: MessageEvent) => {
+      // Compatible with both Figma (pluginMessage wrapper) and MasterGo (direct data)
+      const msg = event.data?.pluginMessage ?? event.data;
+      if (msg?.type === 'user-id' && msg.data?.userId) {
+        const userId = String(msg.data.userId);
+        userIdRef.current = userId;
+        // Resolve any pending requestUserId promises
+        for (const resolve of userIdResolversRef.current) {
+          resolve(userId);
+        }
+        userIdResolversRef.current = [];
+      }
+    };
+    window.addEventListener('message', handler);
+    return () => window.removeEventListener('message', handler);
+  }, []);
+
+  /* ── Get userId from plugin sandbox ── */
 
   const requestUserId = useCallback((timeoutMs: number): Promise<string | null> => {
+    // If already available (e.g. from proactive push), return immediately
+    if (userIdRef.current) return Promise.resolve(userIdRef.current);
+
     return new Promise((resolve) => {
       const timeout = setTimeout(() => {
+        // Remove from pending resolvers
+        userIdResolversRef.current = userIdResolversRef.current.filter((r) => r !== wrappedResolve);
         window.removeEventListener('message', handler);
         resolve(null);
       }, timeoutMs);
+
+      const wrappedResolve = (id: string) => {
+        clearTimeout(timeout);
+        window.removeEventListener('message', handler);
+        resolve(id);
+      };
+
+      // Register for proactive push resolution
+      userIdResolversRef.current.push(wrappedResolve);
+
       const handler = (event: MessageEvent) => {
         // Compatible with both Figma (pluginMessage wrapper) and MasterGo (direct data)
         const msg = event.data?.pluginMessage ?? event.data;
-        if (msg?.type === 'user-id' && msg.data) {
+        if (msg?.type === 'user-id' && msg.data?.userId) {
           clearTimeout(timeout);
           window.removeEventListener('message', handler);
-          resolve(msg.data.userId ?? null);
+          userIdResolversRef.current = userIdResolversRef.current.filter((r) => r !== wrappedResolve);
+          const userId = String(msg.data.userId);
+          userIdRef.current = userId;
+          resolve(userId);
         }
       };
       window.addEventListener('message', handler);
@@ -158,7 +196,7 @@ export function useTokenManager(
         log(`Failed to generate token: ${errMsg}`, 'error');
       }
     } else {
-      log('Cannot get userId from Figma — token generation skipped', 'error');
+      log('Cannot get userId from plugin sandbox — token generation skipped', 'error');
     }
 
     fetchingRef.current = false;
