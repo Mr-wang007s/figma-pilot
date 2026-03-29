@@ -1,8 +1,8 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
-    './index.html',
-    './ui-src/**/*.{ts,tsx,js,jsx}',
+    '../figma-plugin/index.html',
+    '../figma-plugin/ui-src/**/*.{ts,tsx,js,jsx}',
   ],
   darkMode: 'class',
   theme: {
