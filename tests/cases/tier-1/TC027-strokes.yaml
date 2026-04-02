@@ -1,0 +1,31 @@
+id: TC027
+name: Strokes roundtrip
+tier: 1
+tags: [batch_design, strokes, stroke-weight, stroke-align, roundtrip]
+setup:
+  operations: |
+    root=I(document,{type:"frame",name:"__tc027__",width:400,height:300,x:99999,y:99999})
+    r1=I(root,{type:"rectangle",name:"StrokedRect",width:200,height:100,fills:[{type:"SOLID",color:{r:1,g:1,b:1},opacity:1}],strokes:[{type:"SOLID",color:{r:0.25,g:0.48,b:1},opacity:1}],strokeWeight:3,strokeAlign:"INSIDE"})
+    r2=I(root,{type:"rectangle",name:"OutsideStroke",width:200,height:100,fills:[{type:"SOLID",color:{r:0.95,g:0.96,b:0.98},opacity:1}],strokes:[{type:"SOLID",color:{r:0.93,g:0.26,b:0.26},opacity:1}],strokeWeight:2,strokeAlign:"OUTSIDE"})
+cleanup: true
+assertions:
+  L0:
+    - type: no_error
+  L1:
+    - type: node_exists
+      name: "StrokedRect"
+      nodeType: "RECTANGLE"
+    - type: node_exists
+      name: "OutsideStroke"
+      nodeType: "RECTANGLE"
+  L2:
+    - type: property_match
+      name: "StrokedRect"
+      checks:
+        strokeWeight: 3
+        strokeAlign: "INSIDE"
+    - type: property_match
+      name: "OutsideStroke"
+      checks:
+        strokeWeight: 2
+        strokeAlign: "OUTSIDE"

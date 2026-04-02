@@ -1,0 +1,34 @@
+id: TC019
+name: Font weight roundtrip
+tier: 1
+tags: [batch_design, text, font-weight, roundtrip]
+setup:
+  operations: |
+    root=I(document,{type:"frame",name:"__tc019__",width:500,height:200,x:99999,y:99999})
+    t1=I(root,{type:"text",name:"BoldText",content:"Bold 700",fontSize:16,fontWeight:700})
+    t2=I(root,{type:"text",name:"LightText",content:"Light 300",fontSize:16,fontWeight:300})
+    t3=I(root,{type:"text",name:"SemiBoldText",content:"SemiBold 600",fontSize:16,fontWeight:600})
+cleanup: true
+assertions:
+  L0:
+    - type: no_error
+  L1:
+    - type: node_exists
+      name: "BoldText"
+      nodeType: "TEXT"
+    - type: node_exists
+      name: "LightText"
+      nodeType: "TEXT"
+    - type: node_exists
+      name: "SemiBoldText"
+      nodeType: "TEXT"
+  L2:
+    - type: font_style_contains
+      name: "BoldText"
+      contains: "Bold"
+    - type: font_style_contains
+      name: "LightText"
+      contains: "Light"
+    - type: font_style_contains
+      name: "SemiBoldText"
+      contains: "Semi Bold"

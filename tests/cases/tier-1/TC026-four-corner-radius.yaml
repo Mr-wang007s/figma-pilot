@@ -1,0 +1,32 @@
+id: TC026
+name: Four-corner radius roundtrip
+tier: 1
+tags: [batch_design, rectangle, corner-radius, roundtrip]
+setup:
+  operations: |
+    root=I(document,{type:"frame",name:"__tc026__",width:400,height:200,x:99999,y:99999})
+    r1=I(root,{type:"rectangle",name:"FourCorners",width:200,height:100,topLeftRadius:4,topRightRadius:8,bottomLeftRadius:12,bottomRightRadius:16,fills:[{type:"SOLID",color:{r:0.25,g:0.48,b:1},opacity:1}]})
+    r2=I(root,{type:"rectangle",name:"UniformCorner",width:200,height:100,cornerRadius:20,fills:[{type:"SOLID",color:{r:0.93,g:0.26,b:0.26},opacity:1}]})
+cleanup: true
+assertions:
+  L0:
+    - type: no_error
+  L1:
+    - type: node_exists
+      name: "FourCorners"
+      nodeType: "RECTANGLE"
+    - type: node_exists
+      name: "UniformCorner"
+      nodeType: "RECTANGLE"
+  L2:
+    - type: property_match
+      name: "FourCorners"
+      checks:
+        topLeftRadius: 4
+        topRightRadius: 8
+        bottomLeftRadius: 12
+        bottomRightRadius: 16
+    - type: property_match
+      name: "UniformCorner"
+      checks:
+        cornerRadius: 20

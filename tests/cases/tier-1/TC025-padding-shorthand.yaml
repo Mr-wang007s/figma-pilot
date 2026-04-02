@@ -1,0 +1,35 @@
+id: TC025
+name: Padding shorthand roundtrip
+tier: 1
+tags: [batch_design, frame, padding, shorthand, roundtrip]
+setup:
+  operations: |
+    root=I(document,{type:"frame",name:"__tc025__",width:400,height:400,x:99999,y:99999})
+    f1=I(root,{type:"frame",name:"UniformPad",width:200,height:100,layoutMode:"VERTICAL",padding:16,fills:[{type:"SOLID",color:{r:0.95,g:0.96,b:0.98},opacity:1}]})
+    f2=I(root,{type:"frame",name:"MixedPad",width:200,height:100,layoutMode:"VERTICAL",padding:{top:8,right:16,bottom:24,left:32},fills:[{type:"SOLID",color:{r:0.95,g:0.96,b:0.98},opacity:1}]})
+cleanup: true
+assertions:
+  L0:
+    - type: no_error
+  L1:
+    - type: node_exists
+      name: "UniformPad"
+      nodeType: "FRAME"
+    - type: node_exists
+      name: "MixedPad"
+      nodeType: "FRAME"
+  L2:
+    - type: property_match
+      name: "UniformPad"
+      checks:
+        paddingTop: 16
+        paddingRight: 16
+        paddingBottom: 16
+        paddingLeft: 16
+    - type: property_match
+      name: "MixedPad"
+      checks:
+        paddingTop: 8
+        paddingRight: 16
+        paddingBottom: 24
+        paddingLeft: 32
