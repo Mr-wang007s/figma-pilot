@@ -1,4 +1,4 @@
-import { Zap, X, Info } from 'lucide-react';
+import { Zap, X, Info, HelpCircle } from 'lucide-react';
 import type { ConnectionStatus, EditorInfo } from '../hooks/use-plugin-store';
 
 interface ConnectionCardProps {
@@ -8,6 +8,7 @@ interface ConnectionCardProps {
   errTotal: number;
   uptime: string;
   onToggle: () => void;
+  helpUrl?: string;
 }
 
 export function ConnectionCard({
@@ -17,6 +18,7 @@ export function ConnectionCard({
   errTotal,
   uptime,
   onToggle,
+  helpUrl,
 }: ConnectionCardProps) {
   const isConnected = status === 'connected';
   const isReconnecting = status === 'reconnecting';
@@ -78,7 +80,7 @@ export function ConnectionCard({
           </div>
         </div>
 
-        {/* Editor info */}
+        {/* Editor info + Help */}
         <div className="flex items-center gap-1.5 text-[10px] text-zinc-500">
           {editorInfo ? (
             <>
@@ -93,6 +95,18 @@ export function ConnectionCard({
               <Info size={11} className="text-zinc-600" />
               <span>Waiting for editor info…</span>
             </>
+          )}
+          {helpUrl && (
+            <a
+              href={helpUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ml-auto flex items-center gap-1 text-[10px] text-zinc-500 transition-colors hover:text-zinc-300"
+              title="Help & Docs"
+            >
+              <HelpCircle size={12} />
+              <span>Help</span>
+            </a>
           )}
         </div>
 

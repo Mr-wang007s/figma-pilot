@@ -14,47 +14,58 @@ import { applyBaseProps, normalizePaints } from './base.js';
 export async function createTextNode(props: Record<string, unknown>): Promise<TextNode> {
   const textNode = figma.createText();
 
-  // 1. Determine font — must load before any text property changes
-  const family = (props.fontFamily as string) || 'Inter';
+  // 1. Get the platform default font from the freshly created node
+  const defaultFont = textNode.fontName !== figma.mixed
+    ? (textNode.fontName as FontName)
+    : { family: 'Inter', style: 'Regular' };
+
+  // 2. Determine requested font
+  const family = (props.fontFamily as string) || defaultFont.family;
   const style = determineFontStyle(props);
 
-  let fontLoaded = false;
+  // 3. Load font with robust fallback chain:
+  //    requested(family+style) → requested(family+Regular) → default(family+style) → default(family+Regular) → Inter Regular
+  let loadedFont: FontName | null = null;
+  const attempts: FontName[] = [
+    { family, style },
+    { family, style: 'Regular' },
+  ];
+  // Add platform default font attempts if different from requested
+  if (family !== defaultFont.family) {
+    attempts.push(
+      { family: defaultFont.family, style },
+      { family: defaultFont.family, style: 'Regular' },
+    );
+  }
+  // Last resort: Inter
+  if (family !== 'Inter' && defaultFont.family !== 'Inter') {
+    attempts.push({ family: 'Inter', style: 'Regular' });
+  }
+
+  for (const attempt of attempts) {
+    try {
+      await figma.loadFontAsync(attempt);
+      loadedFont = attempt;
+      break;
+    } catch { /* try next */ }
+  }
+
+  if (!loadedFont) {
+    throw Object.assign(
+      new Error(`Failed to load any font (tried ${attempts.map(a => `"${a.family} ${a.style}"`).join(', ')})`),
+      { code: 'FIGMA_ERROR' }
+    );
+  }
+
+  // 4. Set fontName to the successfully loaded font
   try {
-    await figma.loadFontAsync({ family, style });
-    fontLoaded = true;
-  } catch {
-    // Fallback: try without style variation
-    try {
-      await figma.loadFontAsync({ family, style: 'Regular' });
-      fontLoaded = true;
-    } catch {
-      // Last resort: Inter Regular
-      try {
-        await figma.loadFontAsync({ family: 'Inter', style: 'Regular' });
-        fontLoaded = true;
-      } catch {
-        throw Object.assign(
-          new Error(`Failed to load any font (tried "${family} ${style}", "${family} Regular", "Inter Regular")`),
-          { code: 'FIGMA_ERROR' }
-        );
-      }
-    }
-  }
+    textNode.fontName = loadedFont;
+  } catch { /* keep platform default */ }
 
-  // 2. Set fontName first — required before characters/fontSize
-  if (fontLoaded) {
-    try {
-      textNode.fontName = { family, style };
-    } catch {
-      // fontName set might fail if exact family+style combo not found, 
-      // but font is loaded — keep going with default
-    }
-  }
-
-  // 3. Apply text-specific properties in correct order
+  // 5. Apply text-specific properties in correct order
   await applyTextProps(textNode, props);
 
-  // 4. Apply base properties (position, size, opacity, etc.)
+  // 6. Apply base properties (position, size, opacity, etc.)
   await applyBaseProps(textNode, props);
 
   return textNode;
@@ -105,11 +116,7 @@ export async function applyTextProps(node: TextNode, props: Record<string, unkno
   if (currentFont !== figma.mixed) {
     try {
       await figma.loadFontAsync(currentFont);
-    } catch {
-      try {
-        await figma.loadFontAsync({ family: 'Inter', style: 'Regular' });
-      } catch { /* best effort */ }
-    }
+    } catch { /* best effort — platform may have already loaded it */ }
   }
 
   // ── Phase 1: Font changes (must happen before content/styling) ──

@@ -1,14 +1,15 @@
 {
   "name": "design-pilot",
-  "id": 0,
+  "id": 189000301836181,
   "api": "1.0.0",
   "main": "code.js",
   "ui": "ui.html",
-  "menu": [
-    {
-      "name": "Open Design Pilot",
-      "command": "open"
-    }
+  "editor_type": [
+    "canvas",
+    "devMode"
+  ],
+  "capabilities": [
+    "inspect"
   ],
   "permissions": ["currentuser"]
 }

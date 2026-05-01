@@ -33,5 +33,5 @@ export { RECONNECT_DELAYS };
 /* ── Feature Flags ── */
 export const FEATURE_FLAGS = {
   /** Enable the Chat tab (agent chat integration). Set to true when ready for release. */
-  enableChat: false,
+  enableChat: true,
 } as const;

@@ -1,0 +1,31 @@
+id: TC023
+name: Blend mode roundtrip
+tier: 1
+tags: [batch_design, blend-mode, roundtrip]
+setup:
+  operations: |
+    root=I(document,{type:"frame",name:"__tc023__",width:400,height:200,x:99999,y:99999})
+    r1=I(root,{type:"rectangle",name:"Multiply",width:100,height:100,blendMode:"MULTIPLY",fills:[{type:"SOLID",color:{r:0.25,g:0.48,b:1},opacity:1}]})
+    r2=I(root,{type:"rectangle",name:"Screen",width:100,height:100,blendMode:"SCREEN",fills:[{type:"SOLID",color:{r:0.93,g:0.26,b:0.26},opacity:1}]})
+    r3=I(root,{type:"rectangle",name:"Overlay",width:100,height:100,blendMode:"OVERLAY",fills:[{type:"SOLID",color:{r:0.15,g:0.65,b:0.4},opacity:1}]})
+cleanup: true
+assertions:
+  L0:
+    - type: no_error
+  L1:
+    - type: node_exists
+      name: "Multiply"
+      nodeType: "RECTANGLE"
+  L2:
+    - type: property_match
+      name: "Multiply"
+      checks:
+        blendMode: "MULTIPLY"
+    - type: property_match
+      name: "Screen"
+      checks:
+        blendMode: "SCREEN"
+    - type: property_match
+      name: "Overlay"
+      checks:
+        blendMode: "OVERLAY"

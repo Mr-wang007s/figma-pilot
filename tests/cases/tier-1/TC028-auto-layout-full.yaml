@@ -1,0 +1,42 @@
+id: TC028
+name: Auto layout full roundtrip
+tier: 1
+tags: [batch_design, frame, auto-layout, roundtrip]
+setup:
+  operations: |
+    root=I(document,{type:"frame",name:"__tc028__",width:600,height:400,x:99999,y:99999})
+    f1=I(root,{type:"frame",name:"VLayout",width:300,height:200,layoutMode:"VERTICAL",itemSpacing:12,paddingTop:16,paddingRight:16,paddingBottom:16,paddingLeft:16,primaryAxisAlignItems:"CENTER",counterAxisAlignItems:"CENTER",fills:[{type:"SOLID",color:{r:0.95,g:0.96,b:0.98},opacity:1}]})
+    c1=I(f1,{type:"rectangle",name:"Child1",width:100,height:40,fills:[{type:"SOLID",color:{r:0.25,g:0.48,b:1},opacity:1}]})
+    c2=I(f1,{type:"rectangle",name:"Child2",width:100,height:40,fills:[{type:"SOLID",color:{r:0.93,g:0.26,b:0.26},opacity:1}]})
+    f2=I(root,{type:"frame",name:"HLayout",width:300,height:100,layoutMode:"HORIZONTAL",itemSpacing:8,gap:8,counterAxisAlignItems:"MIN",fills:[{type:"SOLID",color:{r:0.92,g:0.98,b:0.94},opacity:1}]})
+cleanup: true
+assertions:
+  L0:
+    - type: no_error
+  L1:
+    - type: node_exists
+      name: "VLayout"
+      nodeType: "FRAME"
+    - type: node_exists
+      name: "HLayout"
+      nodeType: "FRAME"
+  L2:
+    - type: layout_mode
+      name: "VLayout"
+      mode: "VERTICAL"
+      itemSpacing: 12
+      paddingTop: 16
+      paddingLeft: 16
+    - type: property_match
+      name: "VLayout"
+      checks:
+        primaryAxisAlignItems: "CENTER"
+        counterAxisAlignItems: "CENTER"
+    - type: layout_mode
+      name: "HLayout"
+      mode: "HORIZONTAL"
+      itemSpacing: 8
+    - type: child_count
+      name: "VLayout"
+      count: 2
+      operator: gte

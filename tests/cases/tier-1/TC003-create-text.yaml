@@ -7,6 +7,11 @@ prompt: |
   - Content: "Hello vibe-design"
   - Font size: 24
   - Fill color: black (#000000)
+setup:
+  operations: |
+    root=I(document,{type:"frame",name:"__tc003__",width:300,height:100,x:99999,y:99999})
+    t=I(root,{type:"text",name:"TestText",content:"Hello vibe-design",fontSize:24,fills:[{type:"SOLID",color:{r:0,g:0,b:0},opacity:1}]})
+cleanup: true
 max_tool_calls: 5
 timeout: 30000
 assertions:
