@@ -1,83 +1,61 @@
 /**
  * Text node creator and property applier.
- * Handles font loading, characters, fontSize, fontFamily, fontStyle,
- * textAlignHorizontal, textAlignVertical, textAutoResize, lineHeight,
- * letterSpacing, textDecoration, textCase, paragraphSpacing, paragraphIndent, fills.
+ *
+ * MasterGo's TextNode exposes single-value `characters` + `textAlign*` + `paragraphSpacing`,
+ * but font/fontSize/lineHeight/letterSpacing/textDecoration/textCase and per-range fills are
+ * ONLY settable through the `setRange*` methods (whole-string range [0, characters.length]).
+ * This is different from Figma where `fontSize`, `fontName`, etc. are direct properties.
+ *
+ * Also: `loadFontAsync()` MUST be awaited before writing characters or calling setRangeFontName.
  */
 
 import { applyBaseProps, normalizePaints } from './base.js';
 
 /**
  * Create a TextNode with all text-specific properties applied correctly.
- * Font loading MUST happen before setting characters/fontSize/etc.
  */
 export async function createTextNode(props: Record<string, unknown>): Promise<TextNode> {
   const textNode = mg.createText();
 
-  // 1. Determine font — must load before any text property changes
   const family = (props.fontFamily as string) || 'Inter';
   const style = determineFontStyle(props);
 
-  let fontLoaded = false;
+  await loadFontWithFallback(family, style);
+
+  // Initial fontName via whole-range setter before characters are written.
   try {
-    await mg.loadFontAsync({ family, style });
-    fontLoaded = true;
+    (textNode as any).setRangeFontName?.(0, textNode.characters.length, { family, style });
   } catch {
-    // Fallback: try without style variation
-    try {
-      await mg.loadFontAsync({ family, style: 'Regular' });
-      fontLoaded = true;
-    } catch {
-      // Last resort: Inter Regular
-      try {
-        await mg.loadFontAsync({ family: 'Inter', style: 'Regular' });
-        fontLoaded = true;
-      } catch {
-        throw Object.assign(
-          new Error(`Failed to load any font (tried "${family} ${style}", "${family} Regular", "Inter Regular")`),
-          { code: 'FIGMA_ERROR' }
-        );
-      }
-    }
+    // best effort
   }
 
-  // 2. Set fontName first — required before characters/fontSize
-  if (fontLoaded) {
-    try {
-      (textNode as any).fontName = { family, style };
-    } catch {
-      // fontName set might fail if exact family+style combo not found, 
-      // but font is loaded — keep going with default
-    }
-  }
+  // 1. Apply text-specific props (characters, fontSize, etc.).
+  const textWarnings = await applyTextProps(textNode, props);
 
-  // 3. Apply text-specific properties in correct order
-  await applyTextProps(textNode, props);
+  // 2. Apply base props (position/size/visibility/…) — NOT fills, those are per-range.
+  const baseWarnings = await applyBaseProps(textNode, props);
 
-  // 4. Apply base properties (position, size, opacity, etc.)
-  await applyBaseProps(textNode, props);
+  const warnings = [...textWarnings, ...baseWarnings];
+  if (warnings.length > 0) console.warn('[VibeDesign] createTextNode warnings:', warnings);
 
   return textNode;
 }
 
-/** Determine the font style from various prop formats */
+/** Determine the font style from various prop formats. */
 function determineFontStyle(props: Record<string, unknown>): string {
-  if (props.fontStyle && typeof props.fontStyle === 'string') {
-    return props.fontStyle;
-  }
+  if (props.fontStyle && typeof props.fontStyle === 'string') return props.fontStyle;
   if (props.fontName && typeof props.fontName === 'object') {
-    return (props.fontName as Record<string, unknown>).style as string || 'Regular';
+    return ((props.fontName as Record<string, unknown>).style as string) || 'Regular';
   }
-  if (props.fontWeight) {
-    return mapFontWeight(props.fontWeight);
-  }
+  if (props.fontWeight !== undefined) return mapFontWeight(props.fontWeight);
   return 'Regular';
 }
 
-/** Map numeric font weight to Figma font style name */
+/** Map numeric font weight to a MasterGo / common font style name. */
 function mapFontWeight(weight: unknown): string {
+  if (typeof weight === 'string') return weight;
   const w = Number(weight);
-  if (isNaN(w)) return String(weight);
+  if (isNaN(w)) return 'Regular';
   if (w <= 100) return 'Thin';
   if (w <= 200) return 'Extra Light';
   if (w <= 300) return 'Light';
@@ -89,174 +67,188 @@ function mapFontWeight(weight: unknown): string {
   return 'Black';
 }
 
-/** Apply text-specific properties (must be called after font is loaded) 
- * 
- * IMPORTANT: Properties are applied in a specific order:
- * 1. Font (fontFamily, fontStyle, fontWeight, fontName) — must be first
- * 2. Content (characters/content) — requires font to be loaded
- * 3. Text styling (fontSize, textAlign, lineHeight, etc.) — requires font
- * 4. Visual (fills) — can be any order
+/** Try requested font → requested family with Regular → Inter Regular. */
+async function loadFontWithFallback(family: string, style: string): Promise<FontName> {
+  try {
+    await mg.loadFontAsync({ family, style });
+    return { family, style };
+  } catch { /* fallthrough */ }
+  try {
+    await mg.loadFontAsync({ family, style: 'Regular' });
+    return { family, style: 'Regular' };
+  } catch { /* fallthrough */ }
+  try {
+    await mg.loadFontAsync({ family: 'Inter', style: 'Regular' });
+    return { family: 'Inter', style: 'Regular' };
+  } catch {
+    throw Object.assign(
+      new Error(`Failed to load font "${family} ${style}" and any fallback`),
+      { code: 'FIGMA_ERROR' }
+    );
+  }
+}
+
+/** Get the current fontName of the text node's first segment (or null). */
+function getCurrentFontName(node: TextNode): FontName | null {
+  try {
+    const segs = (node as any).textStyles;
+    if (Array.isArray(segs) && segs.length > 0) {
+      const fn = segs[0]?.textStyle?.fontName as FontName | undefined;
+      if (fn && typeof fn === 'object' && 'family' in fn && 'style' in fn) return fn;
+    }
+  } catch { /* ignore */ }
+  return null;
+}
+
+/** Get character range [0, length] that covers the whole string. */
+function wholeRange(node: TextNode): [number, number] {
+  return [0, node.characters.length];
+}
+
+/**
+ * Apply text-specific properties.
+ *
+ * Ordering matters:
+ *   1. Font (family/style/weight/name) — must be loaded and set on range BEFORE characters.
+ *   2. Content (characters).
+ *   3. Range styling (fontSize / fontName / lineHeight / letterSpacing / textDecoration / textCase / fills).
+ *   4. Whole-node styling (textAlignHorizontal / textAlignVertical / textAutoResize / paragraphSpacing).
  */
 export async function applyTextProps(node: TextNode, props: Record<string, unknown>): Promise<string[]> {
   const warnings: string[] = [];
 
-  // Ensure current font is loaded for any modifications
-  const currentFont = (node as any).fontName;
-  if (currentFont !== mg.mixed) {
-    try {
-      await mg.loadFontAsync(currentFont as FontName);
-    } catch {
-      try {
-        await mg.loadFontAsync({ family: 'Inter', style: 'Regular' });
-      } catch { /* best effort */ }
-    }
+  // ── Phase 1: font resolution ──
+  let desiredFamily: string | undefined;
+  let desiredStyle: string | undefined;
+
+  if (props.fontName && typeof props.fontName === 'object') {
+    const fn = props.fontName as Record<string, unknown>;
+    desiredFamily = String(fn.family ?? '') || undefined;
+    desiredStyle = String(fn.style ?? '') || undefined;
+  }
+  if (props.fontFamily !== undefined) desiredFamily = String(props.fontFamily);
+  if (props.fontStyle !== undefined) desiredStyle = String(props.fontStyle);
+  if (desiredStyle === undefined && props.fontWeight !== undefined) {
+    desiredStyle = mapFontWeight(props.fontWeight);
   }
 
-  // ── Phase 1: Font changes (must happen before content/styling) ──
-  const fontProps = ['fontFamily', 'fontStyle', 'fontWeight', 'fontName'];
-  for (const key of fontProps) {
-    if (!(key in props)) continue;
-    const value = props[key];
+  if (desiredFamily || desiredStyle) {
+    const currentFn = getCurrentFontName(node);
+    const family = desiredFamily ?? currentFn?.family ?? 'Inter';
+    const style = desiredStyle ?? currentFn?.style ?? 'Regular';
     try {
-      switch (key) {
-        case 'fontFamily': {
-          const style = determineFontStyle(props);
-          try {
-            await mg.loadFontAsync({ family: String(value), style });
-            (node as any).fontName = { family: String(value), style };
-          } catch {
-            warnings.push(`Could not load font "${value} ${style}"`);
-          }
-          break;
-        }
-        case 'fontStyle': {
-          // Skip if fontFamily also set (handled together above)
-          if (props.fontFamily) break;
-          const family = (node as any).fontName !== mg.mixed ? ((node as any).fontName as FontName).family : 'Inter';
-          try {
-            await mg.loadFontAsync({ family, style: String(value) });
-            (node as any).fontName = { family, style: String(value) };
-          } catch {
-            warnings.push(`Could not load font "${family} ${value}"`);
-          }
-          break;
-        }
-        case 'fontWeight': {
-          // Skip if fontFamily also set (handled together above)
-          if (props.fontFamily || props.fontStyle) break;
-          const family = (node as any).fontName !== mg.mixed ? ((node as any).fontName as FontName).family : 'Inter';
-          const style = mapFontWeight(value);
-          try {
-            await mg.loadFontAsync({ family, style });
-            (node as any).fontName = { family, style };
-          } catch {
-            warnings.push(`Could not load font "${family} ${style}" for weight ${value}`);
-          }
-          break;
-        }
-        case 'fontName': {
-          if (typeof value === 'object' && value !== null) {
-            const fn = value as Record<string, unknown>;
-            const family = String(fn.family || 'Inter');
-            const style = String(fn.style || 'Regular');
-            try {
-              await mg.loadFontAsync({ family, style });
-              (node as any).fontName = { family, style };
-            } catch {
-              warnings.push(`Could not load font "${family} ${style}"`);
-            }
-          }
-          break;
-        }
+      const loaded = await loadFontWithFallback(family, style);
+      // Cover existing characters.
+      const [s, e] = wholeRange(node);
+      if (e > s && (node as any).setRangeFontName) {
+        (node as any).setRangeFontName(s, e, loaded);
       }
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      warnings.push(`Font prop "${key}": ${msg}`);
+    } catch (err) {
+      warnings.push(`font "${family} ${style}": ${err instanceof Error ? err.message : String(err)}`);
+    }
+  } else {
+    // No font change requested, but we still need to make sure current font is loaded
+    // before we touch characters / setRange* calls.
+    const cur = getCurrentFontName(node);
+    if (cur) {
+      try { await mg.loadFontAsync(cur); } catch { /* best effort */ }
+    } else {
+      try { await mg.loadFontAsync({ family: 'Inter', style: 'Regular' }); } catch { /* best effort */ }
     }
   }
 
-  // ── Phase 2: Content (characters) ──
+  // ── Phase 2: characters ──
   if (props.content !== undefined || props.characters !== undefined) {
     try {
       node.characters = String(props.content ?? props.characters);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      warnings.push(`characters: ${msg}`);
+      warnings.push(`characters: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
 
-  // ── Phase 3: Text styling ──
-  const styleProps = ['fontSize', 'textAlign', 'textAlignHorizontal', 'textAlignVertical', 'textAutoResize',
-    'textDecoration', 'textCase', 'lineHeight', 'letterSpacing', 'paragraphSpacing', 'paragraphIndent'];
-  for (const key of styleProps) {
-    if (!(key in props)) continue;
-    const value = props[key];
-    try {
-      switch (key) {
-        case 'fontSize':
-          (node as any).fontSize = Number(value);
-          break;
-        case 'textAlign':
-        case 'textAlignHorizontal':
-          node.textAlignHorizontal = String(value).toUpperCase() as 'LEFT' | 'CENTER' | 'RIGHT' | 'JUSTIFIED';
-          break;
-        case 'textAlignVertical':
-          node.textAlignVertical = value as 'TOP' | 'CENTER' | 'BOTTOM';
-          break;
-        case 'textAutoResize':
-          node.textAutoResize = value as 'NONE' | 'WIDTH_AND_HEIGHT' | 'HEIGHT' | 'TRUNCATE';
-          break;
-        case 'textDecoration':
-          (node as any).textDecoration = value as TextDecoration;
-          break;
-        case 'textCase':
-          (node as any).textCase = value as TextCase;
-          break;
-        case 'lineHeight':
-          if (typeof value === 'number') {
-            (node as any).lineHeight = { value, unit: 'PIXELS' };
-          } else if (typeof value === 'object' && value !== null) {
-            (node as any).lineHeight = value as LineHeight;
-          }
-          break;
-        case 'letterSpacing':
-          if (typeof value === 'number') {
-            (node as any).letterSpacing = { value, unit: 'PIXELS' };
-          } else if (typeof value === 'object' && value !== null) {
-            (node as any).letterSpacing = value as LetterSpacing;
-          }
-          break;
-        case 'paragraphSpacing':
-          node.paragraphSpacing = Number(value);
-          break;
-        case 'paragraphIndent':
-          (node as any).paragraphIndent = Number(value);
-          break;
+  // ── Phase 3: range styling (fontSize / lineHeight / letterSpacing / decoration / case / fills) ──
+  const [rs, re] = wholeRange(node);
+  if (re > rs) {
+    if (props.fontSize !== undefined) {
+      try {
+        (node as any).setRangeFontSize?.(rs, re, Number(props.fontSize));
+      } catch (e) {
+        warnings.push(`fontSize=${props.fontSize}: ${e instanceof Error ? e.message : String(e)}`);
       }
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      warnings.push(`Text style "${key}": ${msg}`);
+    }
+
+    if (props.lineHeight !== undefined) {
+      const lh = typeof props.lineHeight === 'number'
+        ? { value: props.lineHeight, unit: 'PIXELS' as const }
+        : (props.lineHeight as LineHeight);
+      try {
+        (node as any).setRangeLineHeight?.(rs, re, lh);
+      } catch (e) {
+        warnings.push(`lineHeight: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+
+    if (props.letterSpacing !== undefined) {
+      const ls = typeof props.letterSpacing === 'number'
+        ? { value: props.letterSpacing, unit: 'PIXELS' as const }
+        : (props.letterSpacing as LetterSpacing);
+      try {
+        (node as any).setRangeLetterSpacing?.(rs, re, ls);
+      } catch (e) {
+        warnings.push(`letterSpacing: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+
+    if (props.textDecoration !== undefined) {
+      try {
+        (node as any).setRangeTextDecoration?.(rs, re, props.textDecoration as TextDecoration);
+      } catch (e) {
+        warnings.push(`textDecoration: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+
+    if (props.textCase !== undefined) {
+      try {
+        (node as any).setRangeTextCase?.(rs, re, props.textCase as TextCase);
+      } catch (e) {
+        warnings.push(`textCase: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+
+    if (props.fills !== undefined || props.fill !== undefined || props.color !== undefined) {
+      const paintSource = props.fills ?? props.fill ?? props.color;
+      const paints = normalizePaints(paintSource);
+      if (paints && paints.length > 0) {
+        try {
+          (node as any).setRangeFills?.(rs, re, paints as Paint[]);
+        } catch (e) {
+          // fallback: whole-node fills (may be ignored on some versions).
+          try {
+            (node as any).fills = paints;
+          } catch { /* ignore */ }
+          warnings.push(`setRangeFills: ${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
     }
   }
 
-  // ── Phase 4: Visual fills ──
-  if (props.fills !== undefined) {
-    try {
-      const paints = normalizePaints(props.fills);
-      if (paints) node.fills = paints;
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      warnings.push(`fills: ${msg}`);
-    }
+  // ── Phase 4: whole-node styling ──
+  if (props.textAlign !== undefined || props.textAlignHorizontal !== undefined) {
+    const v = String(props.textAlign ?? props.textAlignHorizontal).toUpperCase();
+    try { node.textAlignHorizontal = v as 'LEFT' | 'CENTER' | 'RIGHT' | 'JUSTIFIED'; }
+    catch (e) { warnings.push(`textAlignHorizontal: ${e instanceof Error ? e.message : String(e)}`); }
   }
-  if (props.fill !== undefined) {
-    try {
-      const paints = normalizePaints(props.fill);
-      if (paints) node.fills = paints;
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      warnings.push(`fill: ${msg}`);
-    }
+  if (props.textAlignVertical !== undefined) {
+    try { node.textAlignVertical = String(props.textAlignVertical).toUpperCase() as 'TOP' | 'CENTER' | 'BOTTOM'; }
+    catch (e) { warnings.push(`textAlignVertical: ${e instanceof Error ? e.message : String(e)}`); }
+  }
+  if (props.textAutoResize !== undefined) {
+    try { node.textAutoResize = props.textAutoResize as 'NONE' | 'WIDTH_AND_HEIGHT' | 'HEIGHT' | 'TRUNCATE'; }
+    catch (e) { warnings.push(`textAutoResize: ${e instanceof Error ? e.message : String(e)}`); }
+  }
+  if (props.paragraphSpacing !== undefined) {
+    try { node.paragraphSpacing = Number(props.paragraphSpacing); }
+    catch (e) { warnings.push(`paragraphSpacing: ${e instanceof Error ? e.message : String(e)}`); }
   }
 
   return warnings;

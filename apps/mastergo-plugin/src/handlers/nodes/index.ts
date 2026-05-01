@@ -41,6 +41,14 @@ export async function createNode(type: string, props: Record<string, unknown>): 
       return createVectorNode(props);
     case 'COMPONENT':
       return createComponentNode(props);
+    case 'SVG': {
+      const svgStr = String((props.svg as string) ?? '');
+      if (!svgStr) throw Object.assign(new Error('SVG node requires "svg" property'), { code: 'INVALID_PARAMS' });
+      // MasterGo uses the ASYNC variant — this differs from Figma's synchronous createNodeFromSvg().
+      const frame = await mg.createNodeFromSvgAsync(svgStr);
+      await applyBaseProps(frame, props);
+      return frame;
+    }
     default:
       // Fallback to frame for unknown types
       console.warn(`[VibeDesign] Unknown node type "${type}", falling back to FRAME`);
