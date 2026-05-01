@@ -15,6 +15,13 @@
     },
     "clean": {
       "cache": false
+    },
+    "//#setup:seed-env": {
+      "cache": false
+    },
+    "//#setup:build-core": {
+      "dependsOn": ["@vibe-design/shared#build"],
+      "cache": false
     }
   }
 }

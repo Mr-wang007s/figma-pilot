@@ -145,7 +145,7 @@ Definition: insertedNodeId=I(parent: string, nodeData: Schema.Child)
 
 ### SVG Node Type
 
-You can insert SVG content directly using \`type:"svg"\`. This uses Figma's \`createNodeFromSvg()\` API to parse an SVG string and create a FrameNode containing the SVG paths.
+You can insert SVG content directly using \`type:"svg"\`. This uses the host canvas's SVG-parsing API (Figma's \`createNodeFromSvg()\` or MasterGo's \`createNodeFromSvgAsync()\`) to parse an SVG string and create a FrameNode containing the SVG paths.
 
 Definition: svgNode=I(parent, {type:"svg", svg:"<svg>...</svg>", ...otherProps})
 

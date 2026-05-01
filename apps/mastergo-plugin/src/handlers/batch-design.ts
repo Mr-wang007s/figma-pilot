@@ -1,7 +1,7 @@
 import { registerHandler } from './index.js';
 import { parseBatchDSL, validateBindings } from '../utils/dsl-parser.js';
 import type { ParsedOperation } from '../utils/dsl-parser.js';
-import { applyPropsToNode, applyLayoutSizing } from './nodes/index.js';
+import { applyPropsToNode, applyLayoutSizing, createNode } from './nodes/index.js';
 import { serializeNode } from '../utils/serializer.js';
 
 const MAX_OPERATIONS = 25;
@@ -415,120 +415,5 @@ async function executeOperation(
 
     default:
       throw Object.assign(new Error(`Unknown operation: ${op.op}`), { code: 'PARSE_ERROR' });
-  }
-}
-
-async function createNode(type: string, props: Record<string, unknown>): Promise<SceneNode> {
-  let node: SceneNode;
-
-  switch (type) {
-    case 'FRAME': node = mg.createFrame(); break;
-    case 'RECTANGLE': node = mg.createRectangle(); break;
-    case 'ELLIPSE': node = mg.createEllipse(); break;
-    case 'POLYGON': node = mg.createPolygon(); break;
-    case 'STAR': node = mg.createStar(); break;
-    case 'LINE': node = mg.createLine(); break;
-    case 'TEXT': {
-      const textNode = mg.createText();
-      // Must load font before setting text
-      const family = (props.fontFamily as string) || 'Inter';
-      const style = (props.fontStyle as string) || 'Regular';
-      try {
-        await mg.loadFontAsync({ family, style });
-      } catch (_e) {
-        // Fallback to Inter
-        try {
-          await mg.loadFontAsync({ family: 'Inter', style: 'Regular' });
-        } catch (_e2) {
-          throw Object.assign(
-            new Error(`Failed to load font "${family} ${style}" and fallback "Inter Regular"`),
-            { code: 'FIGMA_ERROR' }
-          );
-        }
-      }
-      node = textNode;
-      break;
-    }
-    case 'VECTOR': node = mg.createPen(); break;
-    case 'COMPONENT': node = mg.createComponent(); break;
-    default: node = mg.createFrame(); break;
-  }
-
-  await applyProps(node, props);
-  return node;
-}
-
-async function applyProps(node: SceneNode, props: Record<string, unknown>): Promise<void> {
-  for (const [key, value] of Object.entries(props)) {
-    if (key === 'type') continue; // Skip type, handled during creation
-    try {
-      switch (key) {
-        case 'x': (node as LayoutMixin).x = value as number; break;
-        case 'y': (node as LayoutMixin).y = value as number; break;
-        case 'width': (node as any).width = value as number; break;
-        case 'height': (node as any).height = value as number; break;
-        case 'name': node.name = value as string; break;
-        case 'visible': (node as any).isVisible = value as boolean; break;
-        case 'locked': (node as any).isLocked = value as boolean; break;
-        case 'opacity': (node as BlendMixin).opacity = value as number; break;
-        case 'fills': (node as GeometryMixin).fills = value as Paint[]; break;
-        case 'strokes': (node as GeometryMixin).strokes = value as Paint[]; break;
-        case 'strokeWeight': (node as GeometryMixin).strokeWeight = value as number; break;
-        case 'cornerRadius':
-          if ('cornerRadius' in node) (node as RectangleNode).cornerRadius = value as number;
-          break;
-        case 'content':
-        case 'characters':
-          if (node.type === 'TEXT') {
-            const tn = node as TextNode;
-            const fn = (tn as any).fontName;
-            if (fn !== mg.mixed) await mg.loadFontAsync(fn as FontName);
-            tn.characters = value as string;
-          }
-          break;
-        case 'fontSize':
-          if (node.type === 'TEXT') {
-            const tn = node as TextNode;
-            const fn = (tn as any).fontName;
-            if (fn !== mg.mixed) await mg.loadFontAsync(fn as FontName);
-            (tn as any).fontSize = value as number;
-          }
-          break;
-        case 'fontFamily':
-          if (node.type === 'TEXT') {
-            const tn = node as TextNode;
-            const style = (props as Record<string, unknown>).fontStyle as string || 'Regular';
-            await mg.loadFontAsync({ family: value as string, style });
-            (tn as any).fontName = { family: value as string, style };
-          }
-          break;
-        case 'fontWeight':
-          // fontWeight maps to fontName style in Figma
-          break;
-        case 'layoutMode':
-          if ('flexMode' in node) (node as any).flexMode = value as string;
-          break;
-        case 'itemSpacing':
-          if ('itemSpacing' in node) (node as FrameNode).itemSpacing = value as number;
-          break;
-        case 'paddingLeft':
-          if ('paddingLeft' in node) (node as FrameNode).paddingLeft = value as number;
-          break;
-        case 'paddingRight':
-          if ('paddingRight' in node) (node as FrameNode).paddingRight = value as number;
-          break;
-        case 'paddingTop':
-          if ('paddingTop' in node) (node as FrameNode).paddingTop = value as number;
-          break;
-        case 'paddingBottom':
-          if ('paddingBottom' in node) (node as FrameNode).paddingBottom = value as number;
-          break;
-        case 'effects':
-          if ('effects' in node) (node as BlendMixin).effects = value as Effect[];
-          break;
-      }
-    } catch (e) {
-      console.warn(`Failed to set ${key}:`, e);
-    }
   }
 }
