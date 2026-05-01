@@ -3,7 +3,7 @@
  * Routes to the appropriate specialized creator based on type string.
  */
 
-export { applyBaseProps, applyLayoutSizing, normalizePaints } from './base.js';
+export { applyBaseProps, applyLayoutSizing, applyPositionAfterAppend, normalizePaints } from './base.js';
 export { createTextNode, applyTextProps } from './text.js';
 export { createFrameNode, createComponentNode } from './frame.js';
 export { createRectangleNode, createEllipseNode, createPolygonNode, createStarNode, createLineNode, createVectorNode } from './shapes.js';
