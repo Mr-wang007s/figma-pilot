@@ -4,7 +4,7 @@
   "commit": false,
   "fixed": [],
   "linked": [
-    ["@vibe-design/shared", "@vibe-design/mcp-server", "@vibe-design/server", "@vibe-design/figma-plugin"]
+    ["@vibe-design/shared", "@vibe-design/mcp-server", "@vibe-design/server", "@vibe-design/figma-plugin", "@vibe-design/mastergo-plugin"]
   ],
   "access": "restricted",
   "baseBranch": "dev",
