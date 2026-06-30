@@ -1,7 +1,7 @@
 import { registerHandler } from './index.js';
 import { parseBatchDSL, validateBindings } from '../utils/dsl-parser.js';
 import type { ParsedOperation } from '../utils/dsl-parser.js';
-import { createNode, applyPropsToNode, applyLayoutSizing } from './nodes/index.js';
+import { applyPropsToNode, applyLayoutSizing } from './nodes/index.js';
 import { serializeNode } from '../utils/serializer.js';
 
 const MAX_OPERATIONS = 25;
@@ -397,5 +397,131 @@ async function executeOperation(
 
     default:
       throw Object.assign(new Error(`Unknown operation: ${op.op}`), { code: 'PARSE_ERROR' });
+  }
+}
+
+async function createNode(type: string, props: Record<string, unknown>): Promise<SceneNode> {
+  let node: SceneNode;
+
+  switch (type) {
+    case 'FRAME': node = figma.createFrame(); break;
+    case 'RECTANGLE': node = figma.createRectangle(); break;
+    case 'ELLIPSE': node = figma.createEllipse(); break;
+    case 'POLYGON': node = figma.createPolygon(); break;
+    case 'STAR': node = figma.createStar(); break;
+    case 'LINE': node = figma.createLine(); break;
+    case 'TEXT': {
+      const textNode = figma.createText();
+      // Must load font before setting text
+      const family = (props.fontFamily as string) || 'Inter';
+      const style = (props.fontStyle as string) || 'Regular';
+      try {
+        await figma.loadFontAsync({ family, style });
+      } catch (_e) {
+        // Fallback to Inter
+        try {
+          await figma.loadFontAsync({ family: 'Inter', style: 'Regular' });
+        } catch (_e2) {
+          throw Object.assign(
+            new Error(`Failed to load font "${family} ${style}" and fallback "Inter Regular"`),
+            { code: 'FIGMA_ERROR' }
+          );
+        }
+      }
+      node = textNode;
+      break;
+    }
+    case 'VECTOR': node = figma.createVector(); break;
+    case 'SVG': {
+      const svgString = props.svg as string;
+      if (!svgString || typeof svgString !== 'string') {
+        throw Object.assign(
+          new Error('SVG node requires an "svg" property containing a valid SVG string'),
+          { code: 'INVALID_PARAMS' }
+        );
+      }
+      node = figma.createNodeFromSvg(svgString);
+      break;
+    }
+    case 'COMPONENT': node = figma.createComponent(); break;
+    default: node = figma.createFrame(); break;
+  }
+
+  await applyProps(node, props);
+  return node;
+}
+
+async function applyProps(node: SceneNode, props: Record<string, unknown>): Promise<void> {
+  for (const [key, value] of Object.entries(props)) {
+    if (key === 'type' || key === 'svg' || key === 'ref' || key === 'children') continue; // Skip, handled during creation
+    try {
+      switch (key) {
+        case 'x': (node as LayoutMixin).x = value as number; break;
+        case 'y': (node as LayoutMixin).y = value as number; break;
+        case 'width': (node as LayoutMixin).resize(value as number, (node as LayoutMixin).height); break;
+        case 'height': (node as LayoutMixin).resize((node as LayoutMixin).width, value as number); break;
+        case 'name': node.name = value as string; break;
+        case 'visible': node.visible = value as boolean; break;
+        case 'locked': node.locked = value as boolean; break;
+        case 'opacity': (node as BlendMixin).opacity = value as number; break;
+        case 'fills': (node as GeometryMixin).fills = value as Paint[]; break;
+        case 'strokes': (node as GeometryMixin).strokes = value as Paint[]; break;
+        case 'strokeWeight': (node as GeometryMixin).strokeWeight = value as number; break;
+        case 'cornerRadius':
+          if ('cornerRadius' in node) (node as RectangleNode).cornerRadius = value as number;
+          break;
+        case 'content':
+        case 'characters':
+          if (node.type === 'TEXT') {
+            const tn = node as TextNode;
+            const fn = tn.fontName;
+            if (fn !== figma.mixed) await figma.loadFontAsync(fn);
+            tn.characters = value as string;
+          }
+          break;
+        case 'fontSize':
+          if (node.type === 'TEXT') {
+            const tn = node as TextNode;
+            const fn = tn.fontName;
+            if (fn !== figma.mixed) await figma.loadFontAsync(fn);
+            tn.fontSize = value as number;
+          }
+          break;
+        case 'fontFamily':
+          if (node.type === 'TEXT') {
+            const tn = node as TextNode;
+            const style = (props as Record<string, unknown>).fontStyle as string || 'Regular';
+            await figma.loadFontAsync({ family: value as string, style });
+            tn.fontName = { family: value as string, style };
+          }
+          break;
+        case 'fontWeight':
+          // fontWeight maps to fontName style in Figma
+          break;
+        case 'layoutMode':
+          if ('layoutMode' in node) (node as FrameNode).layoutMode = value as 'NONE' | 'HORIZONTAL' | 'VERTICAL';
+          break;
+        case 'itemSpacing':
+          if ('itemSpacing' in node) (node as FrameNode).itemSpacing = value as number;
+          break;
+        case 'paddingLeft':
+          if ('paddingLeft' in node) (node as FrameNode).paddingLeft = value as number;
+          break;
+        case 'paddingRight':
+          if ('paddingRight' in node) (node as FrameNode).paddingRight = value as number;
+          break;
+        case 'paddingTop':
+          if ('paddingTop' in node) (node as FrameNode).paddingTop = value as number;
+          break;
+        case 'paddingBottom':
+          if ('paddingBottom' in node) (node as FrameNode).paddingBottom = value as number;
+          break;
+        case 'effects':
+          if ('effects' in node) (node as BlendMixin).effects = value as Effect[];
+          break;
+      }
+    } catch (e) {
+      console.warn(`Failed to set ${key}:`, e);
+    }
   }
 }

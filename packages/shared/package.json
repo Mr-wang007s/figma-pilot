@@ -1,6 +1,6 @@
 {
   "name": "@vibe-design/shared",
-  "version": "0.2.0",
+  "version": "0.1.0",
   "description": "Shared protocol, types, and constants for vibe-design",
   "type": "module",
   "main": "dist/index.js",

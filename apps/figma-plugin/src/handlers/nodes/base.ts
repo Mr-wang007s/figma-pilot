@@ -319,6 +319,7 @@ export async function applyBaseProps(node: SceneNode, props: Record<string, unkn
         case 'positionDirection':
         case 'positionPadding':
         case 'descendants':
+        case 'svg':
           break;
 
         default:

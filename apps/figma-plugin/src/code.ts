@@ -26,10 +26,10 @@ function uuid(): string {
 
 /** Sizing for the UI panel per editor type */
 const UI_SIZE: Record<string, { width: number; height: number }> = {
-  figma:  { width: 320, height: 520 },
-  figjam: { width: 320, height: 520 },
-  slides: { width: 320, height: 520 },
-  buzz:   { width: 320, height: 520 },
+  figma:  { width: 300, height: 420 },
+  figjam: { width: 300, height: 420 },
+  slides: { width: 300, height: 420 },
+  buzz:   { width: 300, height: 420 },
 };
 
 /** Initialise the plugin for the current editor */
@@ -141,26 +141,6 @@ function init() {
           editorType: figma.editorType,
           fileName: figma.root?.name ?? '(unknown)',
           currentPage: figma.currentPage?.name ?? '(unknown)',
-        },
-      });
-      return;
-    }
-
-    // UI requests to resize the plugin window
-    if (msg.type === 'resize') {
-      const { width, height } = msg as unknown as { width: number; height: number };
-      if (typeof width === 'number' && typeof height === 'number') {
-        figma.ui.resize(Math.max(70, width), Math.max(0, height));
-      }
-      return;
-    }
-
-    // UI requests userId for token generation
-    if (msg.type === 'get-user-id') {
-      figma.ui.postMessage({
-        type: 'user-id',
-        data: {
-          userId: figma.currentUser?.id ?? null,
         },
       });
       return;

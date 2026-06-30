@@ -14,5 +14,5 @@
     "types": ["@figma/plugin-typings"]
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["node_modules", "dist", "ui-src", "plugins"]
+  "exclude": ["node_modules", "dist"]
 }

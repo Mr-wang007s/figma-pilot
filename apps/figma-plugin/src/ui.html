@@ -1,1264 +1,687 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:wght@400;500;600;700&display=swap');
+<meta charset="UTF-8">
+<style>
+/* ── Theme Tokens ── */
+:root {
+  --bg: 0 0% 100%; --fg: 240 10% 3.9%;
+  --card: 0 0% 100%; --card-fg: 240 10% 3.9%;
+  --primary: 240 5.9% 10%; --primary-fg: 0 0% 98%;
+  --muted: 240 4.8% 95.9%; --muted-fg: 240 3.8% 46.1%;
+  --border: 240 5.9% 90%; --input: 240 5.9% 90%;
+  --ring: 240 5.9% 10%; --destructive: 0 84.2% 60.2%;
+  --success: 142.1 76.2% 36.3%; --warning: 38 92% 50%;
+  --radius: 0.5rem;
+}
+.dark {
+  --bg: 240 10% 3.9%; --fg: 0 0% 98%;
+  --card: 240 10% 6%; --card-fg: 0 0% 98%;
+  --primary: 0 0% 98%; --primary-fg: 240 5.9% 10%;
+  --muted: 240 3.7% 15.9%; --muted-fg: 240 5% 64.9%;
+  --border: 240 3.7% 15.9%; --input: 240 3.7% 15.9%;
+  --ring: 240 4.9% 83.9%; --destructive: 0 62.8% 30.6%;
+  --success: 142.1 70.6% 45.3%; --warning: 38 92% 50%;
+}
 
-    :root {
-      --bg-primary: #0d0f12;
-      --bg-secondary: #151920;
-      --bg-tertiary: #1a1f28;
-      --bg-elevated: #1e2430;
-      --border: #252d3a;
-      --border-subtle: #1e2530;
-      --text-primary: #e8ecf2;
-      --text-secondary: #8892a2;
-      --text-muted: #5c6678;
-      --accent: #4f8fff;
-      --accent-glow: rgba(79, 143, 255, 0.15);
-      --accent-hover: #6ba0ff;
-      --success: #34d399;
-      --success-bg: rgba(52, 211, 153, 0.08);
-      --error: #f87171;
-      --error-bg: rgba(248, 113, 113, 0.08);
-      --warning: #fbbf24;
-      --warning-bg: rgba(251, 191, 36, 0.08);
-      --cmd-blue: #60a5fa;
-      --relay-orange: #fb923c;
-      --detail-purple: #c084fc;
-      --radius: 8px;
-      --radius-sm: 5px;
-    }
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { font-size: 13px; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: hsl(var(--fg)); background: hsl(var(--bg));
+  line-height: 1.5; -webkit-font-smoothing: antialiased;
+}
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: hsl(var(--muted-fg) / 0.3); border-radius: 2px; }
 
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+/* ── Layout ── */
+.root {
+  display: flex; flex-direction: column;
+  height: 100vh; overflow: hidden;
+}
+.main {
+  flex: 1; overflow-y: auto;
+  padding: 16px; display: flex; flex-direction: column; gap: 12px;
+}
 
-    body {
-      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      font-size: 12px;
-      background: var(--bg-primary);
-      color: var(--text-primary);
-      overflow: hidden;
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
+/* ── Header: single row, compact ── */
+.hdr {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid hsl(var(--border));
+  flex-shrink: 0;
+}
+.hdr-icon {
+  width: 20px; height: 20px; flex-shrink: 0; opacity: .65;
+}
+.hdr-title {
+  font-size: 13px; font-weight: 600; white-space: nowrap;
+}
+.hdr-spacer { flex: 1; }
+.status-dot {
+  width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+}
+.status-dot.on { background: hsl(var(--success)); box-shadow: 0 0 6px hsl(var(--success) / 0.4); }
+.status-dot.off { background: hsl(var(--muted-fg) / 0.35); }
+.status-dot.wait { background: hsl(var(--warning)); animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+.status-text {
+  font-size: 10px; color: hsl(var(--muted-fg));
+  white-space: nowrap;
+}
+.status-text.on { color: hsl(var(--success)); font-weight: 500; }
+.status-text.wait { color: hsl(var(--warning)); font-weight: 500; }
 
-    /* ── Scrollable content ── */
-    .content {
-      flex: 1;
-      overflow-y: auto;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
+/* ── Section Card ── */
+.card {
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.card-body {
+  padding: 12px;
+}
 
-    .content::-webkit-scrollbar { width: 4px; }
-    .content::-webkit-scrollbar-track { background: transparent; }
-    .content::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 4px; }
-    .content::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.18); }
+/* ── Field ── */
+.field + .field { margin-top: 10px; }
+.field-lbl {
+  font-size: 10px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.05em; color: hsl(var(--muted-fg));
+  margin-bottom: 4px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.input {
+  width: 100%; padding: 6px 8px;
+  border: 1px solid hsl(var(--input)); border-radius: 4px;
+  font-size: 11px; font-family: "SF Mono","Fira Code",Consolas,monospace;
+  background: hsl(var(--bg)); color: hsl(var(--fg));
+  outline: none; transition: border-color .15s;
+}
+.input:focus {
+  border-color: hsl(var(--ring));
+  box-shadow: 0 0 0 2px hsl(var(--ring) / 0.08);
+}
 
-    /* ── Header ── */
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border-subtle);
-    }
+/* ── Token row ── */
+.token-row {
+  display: flex; align-items: center; gap: 6px;
+  min-height: 28px;
+}
+.token-val {
+  flex: 1; font-family: "SF Mono","Fira Code",Consolas,monospace;
+  font-size: 12px; font-weight: 600; color: hsl(var(--fg));
+  word-break: break-all; user-select: all; line-height: 1.3;
+}
+.token-val.dim {
+  color: hsl(var(--muted-fg)); font-weight: 400; font-size: 11px;
+}
+.token-val.err {
+  color: hsl(var(--destructive)); font-weight: 400; font-size: 11px;
+}
 
-    .header-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+/* ── Config code block ── */
+.code-block {
+  position: relative;
+  font-family: "SF Mono","Fira Code",Consolas,monospace;
+  font-size: 10.5px; line-height: 1.55;
+  background: hsl(240 10% 4%); color: hsl(0 0% 82%);
+  padding: 10px 12px; border-radius: 6px;
+  overflow-x: auto; white-space: pre;
+  max-height: 140px; cursor: pointer;
+  margin-top: 8px;
+  transition: background .12s;
+}
+.dark .code-block { background: hsl(240 6% 8%); }
+.code-block:hover { background: hsl(240 10% 7%); }
+.dark .code-block:hover { background: hsl(240 6% 11%); }
+.code-block.dim {
+  color: hsl(0 0% 50%); font-style: italic;
+  display: flex; align-items: center; justify-content: center;
+  min-height: 48px;
+}
 
-    .logo {
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
-      background: linear-gradient(135deg, var(--accent), #8b5cf6);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 12px;
-      font-weight: 700;
-      color: #fff;
-      flex-shrink: 0;
-    }
+/* ── Tabs ── */
+.tabs { display: inline-flex; gap: 0; }
+.tab {
+  padding: 3px 10px; font-size: 10px; font-weight: 500;
+  border: 1px solid hsl(var(--border));
+  background: transparent; color: hsl(var(--muted-fg));
+  cursor: pointer; transition: all .12s;
+}
+.tab:first-child { border-radius: 4px 0 0 4px; }
+.tab:last-child { border-radius: 0 4px 4px 0; border-left: none; }
+.tab.on {
+  background: hsl(var(--primary)); color: hsl(var(--primary-fg));
+  border-color: hsl(var(--primary));
+}
+.tab.on + .tab { border-left-color: hsl(var(--primary)); }
 
-    .header h2 {
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-      color: var(--text-primary);
-    }
+/* ── Copy Button ── */
+.copy-bar {
+  display: flex; justify-content: flex-end; margin-top: 6px;
+}
+.btn-copy {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: transparent; color: hsl(var(--muted-fg));
+  border: 1px solid hsl(var(--border));
+  padding: 3px 10px; font-size: 10px; border-radius: 4px;
+  cursor: pointer; transition: all .12s;
+}
+.btn-copy:hover { background: hsl(var(--muted)); color: hsl(var(--fg)); }
+.btn-copy.ok { background: hsl(var(--success)); color: #fff; border-color: hsl(var(--success)); }
 
-    /* ── Status indicator ── */
-    .status-chip {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 10px;
-      font-weight: 600;
-      padding: 3px 8px 3px 6px;
-      border-radius: 20px;
-      letter-spacing: 0.02em;
-      text-transform: uppercase;
-    }
+/* ── Icon button ── */
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border: none; border-radius: 4px;
+  background: transparent; color: hsl(var(--muted-fg));
+  cursor: pointer; transition: all .12s; flex-shrink: 0;
+}
+.icon-btn:hover { background: hsl(var(--muted)); color: hsl(var(--fg)); }
+.icon-btn:active { transform: scale(0.9); }
 
-    .status-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
+/* ── Connect Button ── */
+.btn-connect {
+  width: 100%; padding: 8px 0;
+  border-radius: var(--radius);
+  font-size: 12px; font-weight: 600;
+  cursor: pointer; border: none;
+  transition: all .12s; outline: none;
+}
+.btn-connect:active { transform: scale(0.98); }
+.btn-connect.connect {
+  background: hsl(var(--primary)); color: hsl(var(--primary-fg));
+}
+.btn-connect.connect:hover { opacity: 0.9; }
+.btn-connect.disconnect {
+  background: transparent; color: hsl(var(--destructive));
+  border: 1px solid hsl(var(--destructive) / 0.3);
+}
+.btn-connect.disconnect:hover { background: hsl(var(--destructive) / 0.06); }
+.btn-connect:disabled {
+  opacity: 0.5; cursor: not-allowed;
+}
 
-    .status-chip.connected { background: var(--success-bg); color: var(--success); }
-    .status-chip.connected .status-dot { background: var(--success); box-shadow: 0 0 6px var(--success); }
+/* ── Bottom Tab Bar (Local / Remote) ── */
+.tab-bar {
+  display: flex; border-top: 1px solid hsl(var(--border));
+  flex-shrink: 0;
+}
+.tab-bar-item {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  gap: 2px; padding: 8px 0 6px;
+  background: none; border: none;
+  color: hsl(var(--muted-fg));
+  font-size: 9px; font-weight: 500;
+  cursor: pointer; transition: all .12s;
+  position: relative;
+}
+.tab-bar-item.on { color: hsl(var(--fg)); }
+.tab-bar-item.on::before {
+  content: ''; position: absolute; top: 0; left: 20%; right: 20%;
+  height: 2px; background: hsl(var(--primary)); border-radius: 0 0 2px 2px;
+}
+.tab-bar-item svg { width: 14px; height: 14px; }
 
-    .status-chip.disconnected { background: var(--error-bg); color: var(--error); }
-    .status-chip.disconnected .status-dot { background: var(--error); }
+/* ── Log (collapsible) ── */
+.log-bar {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.log-toggle {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 10px; font-weight: 500; color: hsl(var(--muted-fg));
+  cursor: pointer; user-select: none; padding: 2px 0;
+  background: none; border: none;
+}
+.log-toggle:hover { color: hsl(var(--fg)); }
+.log-toggle svg { width: 10px; height: 10px; transition: transform .15s; }
+.log-toggle.open svg { transform: rotate(90deg); }
+.stats {
+  display: flex; gap: 10px; font-size: 10px; color: hsl(var(--muted-fg));
+}
+.stat-v { font-weight: 600; color: hsl(var(--fg)); font-variant-numeric: tabular-nums; }
+.log {
+  font-family: "SF Mono","Fira Code",Consolas,monospace;
+  font-size: 9.5px; line-height: 1.5; color: hsl(var(--muted-fg));
+  background: hsl(var(--muted)); border-radius: var(--radius);
+  padding: 0 8px; border: 1px solid hsl(var(--border));
+  overflow-y: auto; max-height: 0; transition: max-height .2s, padding .2s, opacity .2s;
+  opacity: 0;
+}
+.log.open { max-height: 180px; padding: 6px 8px; opacity: 1; }
+.log-entry { margin-bottom: 1px; word-break: break-all; }
+.log-entry.error { color: hsl(var(--destructive)); }
+.log-entry.success { color: hsl(var(--success)); }
+.log-entry.cmd { color: hsl(217 91% 60%); font-weight: 600; }
+.log-entry.detail { color: hsl(271 76% 53%); padding-left: 10px; font-size: 9px; }
+.log-entry.relay { color: hsl(25 95% 53%); }
 
-    .status-chip.reconnecting { background: var(--warning-bg); color: var(--warning); }
-    .status-chip.reconnecting .status-dot { background: var(--warning); animation: blink 1.2s infinite; }
-
-    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
-
-    /* ── Connection Card ── */
-    .connect-card {
-      background: var(--bg-secondary);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .connect-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .btn-connect {
-      flex: 1;
-      padding: 8px 0;
-      border: none;
-      border-radius: var(--radius-sm);
-      font-family: 'DM Sans', sans-serif;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      letter-spacing: 0.01em;
-    }
-
-    .btn-connect.connect {
-      background: var(--accent);
-      color: #fff;
-    }
-    .btn-connect.connect:hover { background: var(--accent-hover); box-shadow: 0 2px 12px var(--accent-glow); }
-
-    .btn-connect.disconnect {
-      background: transparent;
-      border: 1px solid var(--error);
-      color: var(--error);
-    }
-    .btn-connect.disconnect:hover { background: var(--error-bg); }
-
-    .btn-connect:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-
-    .btn-connect:active:not(:disabled) { transform: scale(0.98); }
-
-    .editor-tag {
-      font-size: 10px;
-      color: var(--text-muted);
-      padding: 4px 0;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .editor-tag span { color: var(--text-secondary); font-weight: 500; }
-
-    .stats-row {
-      display: flex;
-      gap: 12px;
-      font-size: 10px;
-      color: var(--text-muted);
-    }
-    .stats-row .val { color: var(--text-secondary); font-weight: 600; }
-
-    /* ── Section label ── */
-    .section-label {
-      font-size: 10px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .section-label::after {
-      content: '';
-      flex: 1;
-      height: 1px;
-      background: var(--border-subtle);
-    }
-
-    /* ── MCP Config Card ── */
-    .mcp-card {
-      background: var(--bg-secondary);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-    }
-
-    .mcp-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--border-subtle);
-    }
-
-    .mcp-title {
-      font-size: 10px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      letter-spacing: 0.02em;
-    }
-
-    .btn-copy-sm {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      padding: 4px 8px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      background: transparent;
-      color: var(--text-secondary);
-      cursor: pointer;
-      font-size: 10px;
-      font-family: 'DM Sans', sans-serif;
-      font-weight: 500;
-      transition: all 0.15s ease;
-    }
-    .btn-copy-sm:hover { border-color: var(--accent); color: var(--accent); }
-    .btn-copy-sm.copied { border-color: var(--success); color: var(--success); }
-
-    .mcp-code-wrap {
-      padding: 10px 12px;
-      max-height: 140px;
-      overflow-x: auto;
-      overflow-y: auto;
-    }
-
-    .mcp-code-wrap::-webkit-scrollbar { width: 3px; height: 3px; }
-    .mcp-code-wrap::-webkit-scrollbar-track { background: transparent; }
-    .mcp-code-wrap::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.08); border-radius: 4px; }
-    .mcp-code-wrap::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.16); }
-
-    .mcp-code {
-      font-family: 'JetBrains Mono', 'SF Mono', monospace;
-      font-size: 10.5px;
-      line-height: 1.6;
-      color: var(--text-secondary);
-      white-space: pre;
-      tab-size: 2;
-    }
-
-    /* JSON syntax highlighting */
-    .json-key { color: #7dd3fc; }
-    .json-string { color: #86efac; }
-    .json-bracket { color: var(--text-muted); }
-    .json-url { color: var(--accent); font-weight: 500; }
-
-    /* ── Log Section ── */
-    .log-card {
-      background: var(--bg-secondary);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-      flex: 1;
-      min-height: 120px;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .log-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 12px;
-      border-bottom: 1px solid var(--border-subtle);
-    }
-
-    .log-header-left {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 10px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-muted);
-    }
-
-    .log-count {
-      font-size: 9px;
-      font-weight: 600;
-      background: var(--bg-elevated);
-      color: var(--text-muted);
-      padding: 1px 5px;
-      border-radius: 8px;
-      min-width: 18px;
-      text-align: center;
-    }
-
-    .btn-clear {
-      padding: 3px 8px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      background: transparent;
-      color: var(--text-muted);
-      cursor: pointer;
-      font-size: 9px;
-      font-family: 'DM Sans', sans-serif;
-      font-weight: 500;
-      transition: all 0.15s ease;
-    }
-    .btn-clear:hover { border-color: var(--text-muted); color: var(--text-secondary); }
-
-    .log-body {
-      flex: 1;
-      overflow-y: auto;
-      padding: 8px 10px;
-      font-family: 'JetBrains Mono', 'SF Mono', monospace;
-      font-size: 10px;
-      line-height: 1.55;
-    }
-
-    .log-body::-webkit-scrollbar { width: 3px; height: 3px; }
-    .log-body::-webkit-scrollbar-track { background: transparent; }
-    .log-body::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.08); border-radius: 4px; }
-    .log-body::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.16); }
-
-    .log-empty {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 100%;
-      color: var(--text-muted);
-      font-family: 'DM Sans', sans-serif;
-      font-size: 11px;
-      opacity: 0.5;
-    }
-
-    .log-entry {
-      margin-bottom: 1px;
-      word-break: break-all;
-      color: var(--text-muted);
-      padding: 1px 0;
-    }
-    .log-entry .ts { color: var(--text-muted); opacity: 0.5; margin-right: 4px; }
-
-    .log-entry.error { color: var(--error); }
-    .log-entry.success { color: var(--success); }
-    .log-entry.cmd { color: var(--cmd-blue); font-weight: 600; }
-    .log-entry.detail { color: var(--detail-purple); padding-left: 14px; font-size: 9.5px; }
-    .log-entry.relay { color: var(--relay-orange); }
-    .log-entry.forward { color: var(--success); padding-left: 14px; opacity: 0.8; }
-    .log-entry.separator {
-      color: var(--border);
-      font-size: 9px;
-      border-bottom: 1px solid var(--border-subtle);
-      margin: 3px 0;
-      padding-bottom: 3px;
-    }
-
-    .hidden { display: none !important; }
-
-    /* ── Dev Toolbar (dev mode only) ── */
-    .dev-toolbar {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding: 8px 12px;
-      background: var(--bg-tertiary);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-    }
-
-    .dev-toolbar-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .dev-toolbar-label {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 9px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-      white-space: nowrap;
-    }
-
-    .dev-toolbar-presets {
-      display: flex;
-      gap: 4px;
-    }
-
-    .preset-btn {
-      padding: 2px 8px;
-      border: none;
-      border-radius: 4px;
-      background: var(--bg-primary);
-      color: var(--text-muted);
-      font-family: 'DM Sans', sans-serif;
-      font-size: 9px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      letter-spacing: 0.01em;
-    }
-
-    .preset-btn:hover {
-      color: var(--text-secondary);
-      background: var(--bg-secondary);
-    }
-
-    .preset-btn.active-prod {
-      background: var(--accent);
-      color: #fff;
-    }
-
-    .preset-btn.active-local {
-      background: var(--success);
-      color: #fff;
-    }
-
-    .dev-toolbar-input-row {
-      display: flex;
-      gap: 6px;
-    }
-
-    .url-input {
-      flex: 1;
-      min-width: 0;
-      padding: 5px 8px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      background: var(--bg-primary);
-      color: var(--text-primary);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 10px;
-      outline: none;
-      transition: border-color 0.15s ease;
-    }
-
-    .url-input:focus {
-      border-color: var(--accent);
-    }
-
-    .url-input::placeholder {
-      color: var(--text-muted);
-    }
-
-    .apply-btn {
-      display: none;
-      padding: 5px 10px;
-      border: none;
-      border-radius: var(--radius-sm);
-      background: var(--accent);
-      color: #fff;
-      font-family: 'DM Sans', sans-serif;
-      font-size: 10px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s ease;
-      white-space: nowrap;
-    }
-
-    .apply-btn:hover {
-      background: var(--accent-hover);
-    }
-
-    .apply-btn.visible {
-      display: block;
-    }
-
-    .env-badge {
-      display: inline-block;
-      font-size: 8px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      padding: 1px 4px;
-      border-radius: 3px;
-      margin-left: 4px;
-      vertical-align: middle;
-    }
-
-    .env-badge.dev-mode {
-      background: var(--warning-bg);
-      color: var(--warning);
-      border: 1px solid rgba(251, 191, 36, 0.2);
-    }
-  </style>
+/* ── Utility ── */
+.hidden { display: none !important; }
+</style>
 </head>
 <body>
-  <div class="content">
-    <!-- Header -->
-    <div class="header">
-      <div class="header-left">
-        <div class="logo">D</div>
-        <h2>Design Pilot</h2>
-      </div>
-      <div class="status-chip disconnected" id="badge">
-        <div class="status-dot"></div>
-        <span id="badgeText">Disconnected</span>
-      </div>
-    </div>
+<div class="root" id="root">
 
-    <!-- Dev Toolbar (dev mode) -->
-    <div class="dev-toolbar" id="devToolbar" style="display:none;">
-      <div class="dev-toolbar-header">
-        <span class="dev-toolbar-label">BASE URL</span>
-        <div class="dev-toolbar-presets">
-          <button class="preset-btn" id="presetProd" onclick="applyPreset('production')">Prod</button>
-          <button class="preset-btn" id="presetLocal" onclick="applyPreset('local')">Local</button>
-        </div>
-      </div>
-      <div class="dev-toolbar-input-row">
-        <input type="text" class="url-input" id="urlInput" spellcheck="false"
-               placeholder="https://your-server.up.railway.app"
-               onkeydown="if(event.key==='Enter')applyCustomUrl()"
-               oninput="onUrlInputChange()" />
-        <button class="apply-btn" id="applyBtn" onclick="applyCustomUrl()">Apply</button>
-      </div>
-    </div>
-
-    <!-- Connection Card -->
-    <div class="connect-card">
-      <div class="connect-row">
-        <button class="btn-connect connect" id="connectBtn" onclick="toggleConnection()">Connect</button>
-      </div>
-      <div class="editor-tag" id="editorInfo">Waiting for editor info…</div>
-      <div class="stats-row">
-        <div>Commands <span class="val" id="cmdCount">0</span></div>
-        <div>Errors <span class="val" id="errCount">0</span></div>
-        <div>Uptime <span class="val" id="uptime">-</span></div>
-      </div>
-    </div>
-
-    <!-- MCP Config -->
-    <div class="section-label">MCP Configuration</div>
-    <div class="mcp-card">
-      <div class="mcp-header">
-        <span class="mcp-title">Claude Desktop</span>
-        <button class="btn-copy-sm" id="copyBtn" onclick="copyConfig()">
-          <span id="copyIcon">⧉</span> Copy
-        </button>
-      </div>
-      <div class="mcp-code-wrap">
-        <div class="mcp-code" id="mcpCode"></div>
-      </div>
-    </div>
-
-    <!-- Command Log -->
-    <div class="section-label">Execution Log</div>
-    <div class="log-card">
-      <div class="log-header">
-        <div class="log-header-left">
-          <span>Log</span>
-          <span class="log-count" id="logCount">0</span>
-        </div>
-        <button class="btn-clear" onclick="clearLog()">Clear</button>
-      </div>
-      <div class="log-body" id="log">
-        <div class="log-empty" id="logEmpty">No activity yet</div>
-      </div>
-    </div>
+  <!-- ═══ HEADER ═══ -->
+  <div class="hdr">
+    <svg class="hdr-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+    </svg>
+    <span class="hdr-title">Design Pilot</span>
+    <span class="hdr-spacer"></span>
+    <span class="status-dot off" id="dot"></span>
+    <span class="status-text" id="statusTxt">Offline</span>
   </div>
 
-  <script>
-    /* ── Config ── */
-    var ENV_CONFIG = {
-      local: {
-        baseUrl: 'http://localhost:3000',
-        wsUrl: 'ws://localhost:3055',
-        mode: 'local',
-        label: 'Local',
-      },
-      production: {
-        baseUrl: 'https://vibe-design.up.railway.app',
-        wsUrl: null, // derived from baseUrl + token
-        mode: 'cloud',
-        label: 'Production',
-      },
-    };
+  <!-- ═══ SCROLLABLE MAIN ═══ -->
+  <div class="main">
 
-    var CLOUD_BASE_URL = ENV_CONFIG.production.baseUrl;
-    var LOCAL_RELAY_URL = ENV_CONFIG.local.wsUrl;
-    var DEFAULT_CHANNEL_ID = 'default';
+    <!-- ═══ REMOTE SECTION ═══ -->
+    <div id="remoteSection" class="hidden">
 
-    /* ── State ── */
-    var ws = null;
-    var reconnectTimer = null;
-    var reconnectAttempt = 0;
-    var connectedAt = null;
-    var uptimeTimer = null;
-    var cmdTotal = 0;
-    var errTotal = 0;
-    var logTotal = 0;
-    var currentToken = null;
-    var currentMode = 'cloud';
-    var currentEnv = 'production';
-    var isDevMode = false;
+      <div class="card">
+        <div class="card-body">
+          <!-- API Key input -->
+          <div class="field">
+            <div class="field-lbl">
+              <span>API Key</span>
+              <button class="icon-btn" onclick="verifyApiKey()" title="Verify API Key">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              </button>
+            </div>
+            <input class="input" id="apiKeyInput" type="password" placeholder="fp_xxxxxxxx" spellcheck="false" oninput="onApiKeyInput()" />
+            <div class="token-row" style="margin-top:2px">
+              <span class="token-val dim" id="apiKeyStatus" style="font-size:9px"></span>
+            </div>
+          </div>
 
-    var MAX_LOG = 300;
-    var RECONNECT_DELAYS = [1000, 2000, 4000, 8000, 16000, 30000];
+          <!-- MCP Config JSON -->
+          <div class="field">
+            <div class="field-lbl">
+              <span>MCP Config</span>
+            </div>
+            <div class="code-block" id="mcpCode" onclick="copyConfig()">Enter API Key above…</div>
+            <div class="copy-bar">
+              <button class="btn-copy" id="copyBtn" onclick="copyConfig()">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                <span id="copyTxt">Copy</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
 
-    /** UUID generator with fallback for non-secure contexts (Figma iframe) */
-    function uuid() {
-      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-        try { return crypto.randomUUID(); } catch (_e) { /* fallback below */ }
+    </div>
+
+    <!-- ═══ LOCAL SECTION ═══ -->
+    <div id="localSection">
+      <div class="card">
+        <div class="card-body">
+          <div class="field">
+            <div class="field-lbl">WebSocket URL</div>
+            <input class="input" id="relayUrl" type="text" value="ws://localhost:3055" spellcheck="false" />
+          </div>
+          <div class="field">
+            <div class="field-lbl">Channel</div>
+            <input class="input" id="channelId" type="text" value="default" placeholder="default" spellcheck="false" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ Connect ═══ -->
+    <button class="btn-connect connect" id="connBtn" onclick="toggleConn()">Connect</button>
+
+    <!-- ═══ Log (collapsible) ═══ -->
+    <div>
+      <div class="log-bar">
+        <button class="log-toggle" id="logToggle" onclick="toggleLog()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          Log
+        </button>
+        <div class="stats">
+          <span>Cmd <span class="stat-v" id="cmdN">0</span></span>
+          <span>Err <span class="stat-v" id="errN">0</span></span>
+        </div>
+      </div>
+      <div class="log" id="log"></div>
+    </div>
+
+  </div>
+
+  <!-- ═══ BOTTOM TAB BAR ═══ -->
+  <div class="tab-bar">
+    <button class="tab-bar-item on" id="tabLocal" onclick="setMode('local')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+      </svg>
+      Local
+    </button>
+    <button class="tab-bar-item" id="tabRemote" onclick="setMode('cloud')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 10h-1.26A8 8 0 109 20h9a5 5 0 000-10z"/>
+      </svg>
+      Remote
+    </button>
+  </div>
+
+</div>
+
+<script>
+/* ═══════════════════════════════════════
+   Design Pilot — Plugin UI
+   ═══════════════════════════════════════ */
+
+var CLOUD_URL = 'https://figma-pilot-production.up.railway.app';
+var LOCAL_URL = 'ws://localhost:3055';
+var DEF_CH = 'default';
+
+var ws = null, rTimer = null, rAttempt = 0;
+var connAt = null;
+var cmdN = 0, errN = 0;
+var apiKey = null, mode = 'local';
+var MAX_LOG = 150;
+var R_DELAYS = [1000, 2000, 4000, 8000, 16000, 30000];
+
+function uuid() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    try { return crypto.randomUUID(); } catch(_){}
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    var r = Math.random()*16|0; return (c==='x'?r:(r&0x3|0x8)).toString(16);
+  });
+}
+
+/* ── Theme ── */
+(function() {
+  var bg = getComputedStyle(document.body).backgroundColor;
+  if (bg) {
+    var m = bg.match(/\d+/g);
+    if (m && m.length >= 3) {
+      var b = (parseInt(m[0])*299+parseInt(m[1])*587+parseInt(m[2])*114)/1000;
+      if (b < 128) document.getElementById('root').classList.add('dark');
+    }
+  }
+})();
+
+/* ── Log ── */
+function log(msg, cls) {
+  var el = document.getElementById('log');
+  var e = document.createElement('div');
+  e.className = 'log-entry' + (cls ? ' ' + cls : '');
+  e.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg;
+  el.appendChild(e);
+  while (el.children.length > MAX_LOG) el.removeChild(el.firstChild);
+  el.scrollTop = el.scrollHeight;
+}
+
+function toggleLog() {
+  var t = document.getElementById('logToggle');
+  var l = document.getElementById('log');
+  var open = l.classList.toggle('open');
+  t.classList.toggle('open', open);
+}
+
+/* ── Status ── */
+function setStatus(s) {
+  var dot = document.getElementById('dot');
+  var txt = document.getElementById('statusTxt');
+  var btn = document.getElementById('connBtn');
+
+  dot.className = 'status-dot ' + (s === 'connected' ? 'on' : s === 'reconnecting' ? 'wait' : 'off');
+  txt.className = 'status-text ' + (s === 'connected' ? 'on' : s === 'reconnecting' ? 'wait' : '');
+  txt.textContent = s === 'connected' ? 'Connected' : s === 'reconnecting' ? 'Reconnecting…' : 'Offline';
+
+  if (s === 'connected') {
+    btn.textContent = 'Disconnect';
+    btn.className = 'btn-connect disconnect';
+  } else {
+    btn.textContent = 'Connect';
+    btn.className = 'btn-connect connect';
+  }
+  btn.disabled = (s === 'reconnecting');
+}
+
+/* ── Mode (bottom tab) ── */
+function setMode(m) {
+  if (ws) disconnect();
+  mode = m;
+  var isR = m === 'cloud';
+  document.getElementById('tabLocal').className = 'tab-bar-item' + (!isR ? ' on' : '');
+  document.getElementById('tabRemote').className = 'tab-bar-item' + (isR ? ' on' : '');
+  document.getElementById('remoteSection').classList.toggle('hidden', !isR);
+  document.getElementById('localSection').classList.toggle('hidden', isR);
+  if (isR) loadApiKey();
+  log('Mode: ' + (isR ? 'Remote' : 'Local'));
+}
+
+/* ── API Key ── */
+function loadApiKey() {
+  var saved = null;
+  try { saved = localStorage.getItem('fp-apikey'); } catch(_){}
+  if (saved) {
+    apiKey = saved;
+    document.getElementById('apiKeyInput').value = saved;
+    updateMcp();
+    log('API Key loaded from storage', 'success');
+  }
+}
+
+function onApiKeyInput() {
+  var val = document.getElementById('apiKeyInput').value.trim();
+  apiKey = val || null;
+  if (apiKey) {
+    try { localStorage.setItem('fp-apikey', apiKey); } catch(_){}
+  } else {
+    try { localStorage.removeItem('fp-apikey'); } catch(_){}
+  }
+  updateMcp();
+  document.getElementById('apiKeyStatus').textContent = '';
+  document.getElementById('apiKeyStatus').className = 'token-val dim';
+}
+
+async function verifyApiKey() {
+  if (!apiKey) {
+    document.getElementById('apiKeyStatus').textContent = 'Please enter an API Key';
+    document.getElementById('apiKeyStatus').className = 'token-val err';
+    return;
+  }
+  var status = document.getElementById('apiKeyStatus');
+  status.textContent = 'Verifying…';
+  status.className = 'token-val dim';
+  try {
+    var r = await fetch(getBaseUrl() + '/api/verify?key=' + encodeURIComponent(apiKey));
+    if (r.ok) {
+      status.textContent = '✓ Valid';
+      status.className = 'token-val';
+      status.style.color = 'hsl(var(--success))';
+      log('API Key verified', 'success');
+    } else {
+      status.textContent = '✗ Invalid key';
+      status.className = 'token-val err';
+      log('API Key invalid', 'error');
+    }
+  } catch(e) {
+    status.textContent = '✗ Server unreachable';
+    status.className = 'token-val err';
+    log('Verify error: ' + e.message, 'error');
+  }
+}
+
+function getBaseUrl() { return CLOUD_URL; }
+
+function getWsUrl() {
+  if (mode === 'local') return document.getElementById('relayUrl').value.trim() || LOCAL_URL;
+  var base = getBaseUrl().replace(/^https:\/\//, 'wss://').replace(/^http:\/\//, 'ws://');
+  return base + '/ws?key=' + encodeURIComponent(apiKey || '');
+}
+
+/* ── MCP Config ── */
+function updateMcp() {
+  var el = document.getElementById('mcpCode');
+  if (!apiKey) {
+    el.textContent = 'Enter API Key above…';
+    el.className = 'code-block dim';
+    return;
+  }
+  var config = {
+    mcpServers: {
+      'design-pilot': {
+        url: getBaseUrl() + '/mcp?key=' + apiKey
       }
-      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-        var r = Math.random() * 16 | 0;
-        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
-      });
     }
+  };
+  el.textContent = JSON.stringify(config, null, 2);
+  el.className = 'code-block';
+}
 
-    /* ── Logging ── */
-    function log(msg, cls) {
-      var el = document.getElementById('log');
-      var empty = document.getElementById('logEmpty');
-      if (empty) empty.remove();
+async function copyConfig() {
+  var code = document.getElementById('mcpCode');
+  if (code.classList.contains('dim')) return; // nothing to copy
+  var text = code.textContent;
+  var btn = document.getElementById('copyBtn');
+  var txt = document.getElementById('copyTxt');
+  try {
+    await navigator.clipboard.writeText(text);
+    txt.textContent = 'Copied!'; btn.classList.add('ok');
+    setTimeout(function(){ txt.textContent = 'Copy'; btn.classList.remove('ok'); }, 1500);
+  } catch(_) {
+    var range = document.createRange();
+    range.selectNodeContents(code);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    txt.textContent = 'Selected';
+    setTimeout(function(){ txt.textContent = 'Copy'; }, 2000);
+  }
+}
 
-      var entry = document.createElement('div');
-      entry.className = 'log-entry' + (cls ? ' ' + cls : '');
+/* ── Stats ── */
+function updStats() {
+  document.getElementById('cmdN').textContent = cmdN;
+  document.getElementById('errN').textContent = errN;
+}
 
-      var ts = new Date().toLocaleTimeString('en', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      entry.innerHTML = '<span class="ts">' + ts + '</span>' + escapeHtml(msg);
+/* ── Connection ── */
+function connect() {
+  var url;
+  if (mode === 'cloud') {
+    if (!apiKey) { log('No API Key. Enter your key in the field above.', 'error'); return; }
+    url = getWsUrl();
+  } else {
+    url = document.getElementById('relayUrl').value.trim() || LOCAL_URL;
+  }
+  if (!url) { log('URL is empty', 'error'); return; }
+  log('Connecting…');
+  setStatus('reconnecting');
+  try { ws = new WebSocket(url); } catch(e) {
+    log('WebSocket error: ' + e.message, 'error');
+    setStatus('disconnected'); return;
+  }
 
-      el.appendChild(entry);
-      logTotal++;
-      document.getElementById('logCount').textContent = logTotal;
-
-      while (el.children.length > MAX_LOG) el.removeChild(el.firstChild);
-      el.scrollTop = el.scrollHeight;
-    }
-
-    function escapeHtml(str) {
-      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
-
-    function clearLog() {
-      var el = document.getElementById('log');
-      el.innerHTML = '<div class="log-empty" id="logEmpty">No activity yet</div>';
-      logTotal = 0;
-      document.getElementById('logCount').textContent = '0';
-    }
-
-    /* ── Status ── */
-    function setStatus(status) {
-      var chip = document.getElementById('badge');
-      var text = document.getElementById('badgeText');
-      var btn = document.getElementById('connectBtn');
-
-      chip.className = 'status-chip ' + status;
-      text.textContent = status.charAt(0).toUpperCase() + status.slice(1);
-
-      if (status === 'connected') {
-        btn.textContent = 'Disconnect';
-        btn.className = 'btn-connect disconnect';
-      } else {
-        btn.textContent = 'Connect';
-        btn.className = 'btn-connect connect';
-      }
-      btn.disabled = (status === 'reconnecting');
-    }
-
-    /* ── Uptime ── */
-    function startUptime() {
-      connectedAt = Date.now();
-      uptimeTimer = setInterval(updateUptime, 1000);
-      updateUptime();
-    }
-
-    function stopUptime() {
-      if (uptimeTimer) clearInterval(uptimeTimer);
-      uptimeTimer = null;
-      document.getElementById('uptime').textContent = '-';
-    }
-
-    function updateUptime() {
-      if (!connectedAt) return;
-      var sec = Math.floor((Date.now() - connectedAt) / 1000);
-      var m = Math.floor(sec / 60);
-      var s = sec % 60;
-      document.getElementById('uptime').textContent = m > 0 ? m + 'm ' + s + 's' : s + 's';
-    }
-
-    function updateStats() {
-      document.getElementById('cmdCount').textContent = cmdTotal;
-      document.getElementById('errCount').textContent = errTotal;
-    }
-
-    /* ── MCP Config display ── */
-    function renderMcpConfig() {
-      var config = ENV_CONFIG[currentEnv];
-      var baseUrl = config ? config.baseUrl : CLOUD_BASE_URL;
-      var codeEl = document.getElementById('mcpCode');
-
-      if (currentMode === 'local') {
-        // Local mode: show stdio config
-        var html = '<span class="json-bracket">{</span>\n';
-        html += '  <span class="json-key">"mcpServers"</span>: <span class="json-bracket">{</span>\n';
-        html += '    <span class="json-key">"design-pilot"</span>: <span class="json-bracket">{</span>\n';
-        html += '      <span class="json-key">"command"</span>: <span class="json-string">"npx"</span>,\n';
-        html += '      <span class="json-key">"args"</span>: <span class="json-bracket">[</span><span class="json-string">"vibe-design"</span><span class="json-bracket">]</span>\n';
-        html += '    <span class="json-bracket">}</span>\n';
-        html += '  <span class="json-bracket">}</span>\n';
-        html += '<span class="json-bracket">}</span>';
-        codeEl.innerHTML = html;
-        return;
-      }
-
-      var mcpUrl = currentToken
-        ? baseUrl + '/mcp/' + currentToken
-        : baseUrl + '/mcp/<token>';
-
-      var html = '<span class="json-bracket">{</span>\n';
-      html += '  <span class="json-key">"mcpServers"</span>: <span class="json-bracket">{</span>\n';
-      html += '    <span class="json-key">"design-pilot"</span>: <span class="json-bracket">{</span>\n';
-      html += '      <span class="json-key">"url"</span>: <span class="json-url">"' + escapeHtml(mcpUrl) + '"</span>\n';
-      html += '    <span class="json-bracket">}</span>\n';
-      html += '  <span class="json-bracket">}</span>\n';
-      html += '<span class="json-bracket">}</span>';
-      codeEl.innerHTML = html;
-    }
-
-    function getConfigText() {
-      var config = ENV_CONFIG[currentEnv];
-      var baseUrl = config ? config.baseUrl : CLOUD_BASE_URL;
-
-      if (currentMode === 'local') {
-        return JSON.stringify({
-          mcpServers: {
-            'design-pilot': {
-              command: 'npx',
-              args: ['vibe-design'],
-            },
-          },
-        }, null, 2);
-      }
-
-      var mcpUrl = currentToken
-        ? baseUrl + '/mcp/' + currentToken
-        : baseUrl + '/mcp/<token>';
-
-      return JSON.stringify({
-        mcpServers: {
-          'design-pilot': {
-            url: mcpUrl,
-          },
-        },
-      }, null, 2);
-    }
-
-    async function copyConfig() {
-      var code = getConfigText();
-      var btn = document.getElementById('copyBtn');
-      var icon = document.getElementById('copyIcon');
+  ws.onopen = function() {
+    log('Connected', 'success');
+    setStatus('connected');
+    rAttempt = 0; connAt = Date.now();
+    if (mode === 'local') {
+      var ch = document.getElementById('channelId').value.trim() || DEF_CH;
       try {
-        await navigator.clipboard.writeText(code);
-        icon.textContent = '✓';
-        btn.classList.add('copied');
-        setTimeout(function () {
-          icon.textContent = '⧉';
-          btn.classList.remove('copied');
-        }, 2000);
-      } catch (_e) {
-        // Fallback: select text
-        var range = document.createRange();
-        range.selectNodeContents(document.getElementById('mcpCode'));
-        var sel = window.getSelection();
-        sel.removeAllRanges();
-        sel.addRange(range);
-      }
+        ws.send(JSON.stringify({
+          id: uuid(), type: 'CHANNEL', channelId: ch,
+          timestamp: Date.now(), action: 'join', role: 'plugin'
+        }));
+        log('Channel: ' + ch, 'success');
+      } catch(e) { log('Join error: ' + e.message, 'error'); errN++; updStats(); }
     }
+    parent.postMessage({ pluginMessage: { type: 'get-editor-info' } }, '*');
+  };
 
-    /* ── Environment management ── */
-    var initComplete = false;
-    var fetchingToken = false;
-
-    function detectDevMode() {
-      // In Figma production mode, networkAccess.allowedDomains does not include
-      // localhost, so the fetch below will be blocked by Figma's sandbox and throw.
-      // In dev mode, devAllowedDomains includes localhost, so the fetch will reach
-      // the network (success or connection-refused both count as "dev mode").
-      try {
-        var testUrl = 'http://localhost:3000/health';
-        fetch(testUrl, { method: 'HEAD', mode: 'no-cors' }).then(function () {
-          enableDevMode();
-        }).catch(function () {
-          // In dev mode, connection-refused still means we had network access
-          enableDevMode();
-        });
-      } catch (_e) {
-        // Synchronous throw = Figma blocked the request entirely → production mode
-      }
-
-      // Figma plugin __html__ variable exists when running from the dev console
-      if (typeof __html__ !== 'undefined') {
-        enableDevMode();
-      }
+  ws.onmessage = function(ev) {
+    var msg;
+    try { msg = JSON.parse(ev.data); } catch(_) {
+      log('Parse error: ' + ev.data.slice(0, 60), 'error'); return;
     }
-
-    function enableDevMode() {
-      if (isDevMode) return;
-      isDevMode = true;
-      var toolbar = document.getElementById('devToolbar');
-      if (toolbar) toolbar.style.display = 'flex';
-
-      // Restore saved env preference
-      try {
-        var savedEnv = localStorage.getItem('vibe-design-env');
-        if (savedEnv === 'custom') {
-          var customUrl = localStorage.getItem('vibe-design-custom-url');
-          if (customUrl) {
-            currentEnv = 'custom';
-            currentMode = 'cloud';
-            CLOUD_BASE_URL = customUrl;
-            document.getElementById('urlInput').value = customUrl;
-            updatePresetBtnUI();
-            renderMcpConfig();
-            try { localStorage.setItem('vibe-design-env', 'custom'); } catch (_e) {}
-          }
-        } else if (savedEnv && ENV_CONFIG[savedEnv]) {
-          applyEnvConfig(savedEnv);
-        }
-      } catch (_e) {}
-
-      // Set initial URL in input
-      if (currentEnv !== 'custom') {
-        document.getElementById('urlInput').value = CLOUD_BASE_URL;
-        updatePresetBtnUI();
-      }
-
-      log('Dev mode enabled — URL toolbar active', 'success');
-
-      // If init already completed and env changed, re-fetch token & connect
-      if (initComplete) {
-        fetchToken().then(function () {
-          if (currentToken) connect();
-        });
-      }
+    if (msg.type === 'COMMAND') {
+      cmdN++; updStats();
+      log('← ' + msg.command, 'cmd');
+      if (!window._t) window._t = {};
+      window._t[msg.id] = Date.now();
+      parent.postMessage({ pluginMessage: { type: 'ws-message', data: msg } }, '*');
+    } else if (msg.type === 'CHANNEL') {
+      var ok = msg.data?.success;
+      log('Channel ' + (msg.action||'') + (ok ? ' ✓' : ok===false ? ' ✗' : ''), ok===false ? 'error' : 'relay');
+    } else if (msg.type === 'HEARTBEAT') {
+      ws.send(JSON.stringify({
+        id: uuid(), type: 'HEARTBEAT',
+        channelId: msg.channelId || '', timestamp: Date.now()
+      }));
     }
+  };
 
-    /** Apply environment config without triggering fetch/connect (used during init) */
-    function applyEnvConfig(env) {
-      if (!ENV_CONFIG[env]) return;
+  ws.onclose = function() {
+    log('Disconnected');
+    setStatus('disconnected'); ws = null; connAt = null;
+    schedReconn();
+  };
 
-      currentEnv = env;
-      var config = ENV_CONFIG[env];
-      currentMode = config.mode;
-      CLOUD_BASE_URL = config.baseUrl;
-      LOCAL_RELAY_URL = config.mode === 'local' ? config.wsUrl : ENV_CONFIG.local.wsUrl;
+  ws.onerror = function() { errN++; updStats(); log('Connection error', 'error'); };
+}
 
-      // Restore per-env token if available
-      currentToken = null;
-      try {
-        var savedToken = localStorage.getItem('vibe-design-token-' + env);
-        if (savedToken) currentToken = savedToken;
-      } catch (_e) {}
+function disconnect() {
+  if (rTimer) { clearTimeout(rTimer); rTimer = null; }
+  rAttempt = 0;
+  if (ws) { ws.close(); ws = null; }
+  setStatus('disconnected'); connAt = null;
+  log('Disconnected');
+}
 
-      // Update URL input if visible
-      var urlInput = document.getElementById('urlInput');
-      if (urlInput) urlInput.value = config.baseUrl;
-      updatePresetBtnUI();
+function toggleConn() {
+  if (ws && ws.readyState === WebSocket.OPEN) disconnect();
+  else connect();
+}
 
-      // Save preference
-      try { localStorage.setItem('vibe-design-env', env); } catch (_e) {}
+function schedReconn() {
+  var d = R_DELAYS[Math.min(rAttempt, R_DELAYS.length - 1)];
+  rAttempt++;
+  log('Reconnect in ' + (d/1000) + 's (#' + rAttempt + ')');
+  setStatus('reconnecting');
+  rTimer = setTimeout(connect, d);
+}
 
-      renderMcpConfig();
+/* ── Messages from code.ts ── */
+window.onmessage = function(ev) {
+  var msg = ev.data.pluginMessage;
+  if (!msg) return;
+
+  if (msg.type === 'ws-send' && ws && ws.readyState === WebSocket.OPEN) {
+    var r = msg.data;
+    var elapsed = '';
+    if (window._t && window._t[r.requestId]) {
+      elapsed = ' ' + (Date.now() - window._t[r.requestId]) + 'ms';
+      delete window._t[r.requestId];
     }
+    if (!r.success) { errN++; updStats(); }
+    log('→ ' + (r.success ? '✓' : '✗') + elapsed, r.success ? 'success' : 'error');
+    ws.send(JSON.stringify(r));
+    return;
+  }
 
-    function updatePresetBtnUI() {
-      var prodBtn = document.getElementById('presetProd');
-      var localBtn = document.getElementById('presetLocal');
-      prodBtn.className = 'preset-btn' + (CLOUD_BASE_URL === ENV_CONFIG.production.baseUrl ? ' active-prod' : '');
-      localBtn.className = 'preset-btn' + (CLOUD_BASE_URL === ENV_CONFIG.local.baseUrl ? ' active-local' : '');
-    }
+  if (msg.type === 'ws-send' && (!ws || ws.readyState !== WebSocket.OPEN)) {
+    errN++; updStats();
+    log('Not connected', 'error');
+    return;
+  }
 
-    function onUrlInputChange() {
-      var input = document.getElementById('urlInput');
-      var applyBtn = document.getElementById('applyBtn');
-      var isDirty = input.value.trim() !== CLOUD_BASE_URL;
-      applyBtn.className = 'apply-btn' + (isDirty ? ' visible' : '');
-    }
+  if (msg.type === 'log') {
+    log(msg.message, msg.level === 'error' ? 'error' : msg.level === 'success' ? 'success' : '');
+    return;
+  }
 
-    function applyPreset(key) {
-      var cfg = ENV_CONFIG[key];
-      if (!cfg) return;
-      document.getElementById('urlInput').value = cfg.baseUrl;
-      switchEnv(key);
-      updatePresetBtnUI();
-      onUrlInputChange();
-    }
+  if (msg.type === 'editor-info' && msg.data) return;
+};
 
-    function applyCustomUrl() {
-      var input = document.getElementById('urlInput');
-      var url = input.value.trim();
-      if (!url) return;
-      if (!/^https?:\/\//i.test(url)) {
-        log('Invalid URL — must start with http:// or https://', 'error');
-        return;
-      }
-      // Normalise: strip trailing slash
-      url = url.replace(/\/+$/, '');
-
-      // Check if it matches a known preset
-      var matchedEnv = null;
-      Object.keys(ENV_CONFIG).forEach(function (key) {
-        if (ENV_CONFIG[key].baseUrl === url) matchedEnv = key;
-      });
-      if (matchedEnv) {
-        switchEnv(matchedEnv);
-        try { localStorage.removeItem('vibe-design-custom-url'); } catch (_e) {}
-        updatePresetBtnUI();
-        onUrlInputChange();
-        return;
-      }
-
-      // Custom URL
-      var wasConnected = ws && ws.readyState === WebSocket.OPEN;
-      if (wasConnected) disconnect();
-
-      currentEnv = 'custom';
-      currentMode = 'cloud';
-      CLOUD_BASE_URL = url;
-      currentToken = null;
-
-      try {
-        localStorage.setItem('vibe-design-custom-url', url);
-        localStorage.setItem('vibe-design-env', 'custom');
-      } catch (_e) {}
-
-      updatePresetBtnUI();
-      onUrlInputChange();
-      renderMcpConfig();
-      log('Switched to custom URL: ' + url, 'success');
-
-      fetchToken().then(function () {
-        if (currentToken) connect();
-      });
-    }
-
-    function switchEnv(env, silent) {
-      if (!ENV_CONFIG[env] || env === currentEnv) return;
-      var wasConnected = ws && ws.readyState === WebSocket.OPEN;
-
-      // Disconnect if connected
-      if (wasConnected) disconnect();
-
-      applyEnvConfig(env);
-
-      // Clear custom URL persistence
-      try { localStorage.removeItem('vibe-design-custom-url'); } catch (_e) {}
-
-      if (!silent) {
-        log('Switched to ' + ENV_CONFIG[env].label + ' environment', 'success');
-      }
-
-      // Auto-connect to new environment
-      if (currentMode === 'cloud') {
-        fetchToken().then(function () {
-          if (currentToken) connect();
-        });
-      } else {
-        connect();
-      }
-    }
-
-    /* ── Token management ── */
-    function getCloudBaseUrl() {
-      return CLOUD_BASE_URL;
-    }
-
-    function getWsUrl() {
-      if (currentMode === 'local') return LOCAL_RELAY_URL;
-      var baseUrl = getCloudBaseUrl();
-      var wsBase = baseUrl.replace(/^https:\/\//, 'wss://').replace(/^http:\/\//, 'ws://');
-      return wsBase + '/ws/' + (currentToken || '');
-    }
-
-    async function fetchToken() {
-      // Prevent re-entrant calls
-      if (fetchingToken) return;
-      fetchingToken = true;
-
-      try {
-        // Check saved token first (per-environment)
-        var tokenKey = 'vibe-design-token-' + currentEnv;
-        var savedToken = null;
-        try { savedToken = localStorage.getItem(tokenKey); } catch (_e) {}
-
-        if (savedToken) {
-          try {
-            var baseUrl = getCloudBaseUrl();
-            var resp = await fetch(baseUrl + '/api/token/' + savedToken);
-            if (resp.ok) {
-              currentToken = savedToken;
-              renderMcpConfig();
-              log('Token restored: ' + currentToken.substring(0, 10) + '…', 'success');
-              return;
-            }
-          } catch (_e) { /* fallthrough */ }
-        }
-
-        // Generate new token
-        var baseUrl = getCloudBaseUrl();
-        var resp = await fetch(baseUrl + '/api/token', { method: 'POST' });
-        if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        var data = await resp.json();
-        currentToken = data.token;
-        try { localStorage.setItem(tokenKey, currentToken); } catch (_e) {}
-        renderMcpConfig();
-        log('Token generated: ' + currentToken.substring(0, 10) + '…', 'success');
-      } catch (err) {
-        log('Failed to fetch token: ' + err.message, 'error');
-        errTotal++; updateStats();
-        renderMcpConfig();
-      } finally {
-        fetchingToken = false;
-      }
-    }
-
-    /* ── Connection ── */
-    function connect() {
-      if (currentMode === 'cloud' && !currentToken) {
-        log('No token available — click Connect after token is ready', 'error');
-        return;
-      }
-
-      var url = getWsUrl();
-      if (!url) { log('Relay URL is empty', 'error'); return; }
-
-      log('Connecting to ' + url.replace(/fp_\w+/, 'fp_***') + '…');
-      setStatus('reconnecting');
-
-      try { ws = new WebSocket(url); } catch (e) {
-        log('WebSocket creation failed: ' + e.message, 'error');
-        setStatus('disconnected');
-        return;
-      }
-
-      ws.onopen = function () {
-        log('Connected', 'success');
-        setStatus('connected');
-        reconnectAttempt = 0;
-        startUptime();
-
-        if (currentMode === 'local') {
-          var channelId = DEFAULT_CHANNEL_ID;
-          try {
-            ws.send(JSON.stringify({
-              id: uuid(), type: 'CHANNEL', channelId: channelId,
-              timestamp: Date.now(), action: 'join', role: 'plugin',
-            }));
-            log('Joined channel: ' + channelId, 'success');
-          } catch (joinErr) {
-            log('Failed to join channel: ' + joinErr.message, 'error');
-            errTotal++; updateStats();
-          }
-        }
-
-        parent.postMessage({ pluginMessage: { type: 'get-editor-info' } }, '*');
-      };
-
-      ws.onmessage = function (event) {
-        var msg;
-        try { msg = JSON.parse(event.data); } catch (_e) {
-          log('Parse error: ' + event.data.slice(0, 80), 'error');
-          return;
-        }
-
-        if (msg.type === 'COMMAND') {
-          cmdTotal++; updateStats();
-          var cmdId = (msg.id || '').slice(0, 8);
-          log('━━━ COMMAND #' + cmdTotal + ' ━━━', 'separator');
-          log('← ' + msg.command + '  [' + cmdId + ']', 'cmd');
-
-          if (msg.params) {
-            var paramKeys = Object.keys(msg.params);
-            var paramSummary = paramKeys.map(function (k) {
-              var v = msg.params[k];
-              var vs = typeof v === 'string' ? (v.length > 60 ? v.slice(0, 60) + '…' : v) : JSON.stringify(v);
-              return k + '=' + vs;
-            }).join(', ');
-            if (paramSummary) log('params: ' + paramSummary, 'detail');
-          }
-
-          if (!window._cmdTimers) window._cmdTimers = {};
-          window._cmdTimers[msg.id] = Date.now();
-
-          log('→ Forwarding to handler…', 'forward');
-          parent.postMessage({ pluginMessage: { type: 'ws-message', data: msg } }, '*');
-        } else if (msg.type === 'CHANNEL') {
-          var success = msg.data?.success;
-          log('Channel ' + (msg.action || '') + (success ? ' ✓' : success === false ? ' ✗' : ''), success === false ? 'error' : 'relay');
-        } else if (msg.type === 'HEARTBEAT') {
-          ws.send(JSON.stringify({
-            id: uuid(), type: 'HEARTBEAT',
-            channelId: msg.channelId || '', timestamp: Date.now(),
-          }));
-        }
-      };
-
-      ws.onclose = function () {
-        log('Disconnected');
-        setStatus('disconnected');
-        ws = null;
-        stopUptime();
-        scheduleReconnect();
-      };
-
-      ws.onerror = function () {
-        errTotal++; updateStats();
-        log('Connection error', 'error');
-      };
-    }
-
-    function disconnect() {
-      if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
-      reconnectAttempt = 0;
-      if (ws) { ws.close(); ws = null; }
-      setStatus('disconnected');
-      stopUptime();
-      log('Disconnected by user');
-    }
-
-    function toggleConnection() {
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        disconnect();
-      } else if (currentMode === 'cloud' && !currentToken) {
-        // Need to fetch token first, then connect
-        fetchToken().then(function () {
-          if (currentToken) connect();
-        });
-      } else {
-        reconnectAttempt = 0;
-        connect();
-      }
-    }
-
-    var MAX_RECONNECT = 5;
-
-    function scheduleReconnect() {
-      if (reconnectAttempt >= MAX_RECONNECT) {
-        log('Max reconnect attempts (' + MAX_RECONNECT + ') reached. Click Connect to retry.', 'error');
-        setStatus('disconnected');
-        reconnectAttempt = 0;
-        return;
-      }
-      var delay = RECONNECT_DELAYS[Math.min(reconnectAttempt, RECONNECT_DELAYS.length - 1)];
-      reconnectAttempt++;
-      log('Reconnecting in ' + (delay / 1000) + 's (attempt ' + reconnectAttempt + '/' + MAX_RECONNECT + ')');
-      setStatus('reconnecting');
-      reconnectTimer = setTimeout(connect, delay);
-    }
-
-    /* ── Messages from code.ts ── */
-    window.onmessage = function (event) {
-      var msg = event.data.pluginMessage;
-      if (!msg) return;
-
-      if (msg.type === 'ws-send' && ws && ws.readyState === WebSocket.OPEN) {
-        var respData = msg.data;
-        var ok = respData.success;
-        var reqId = (respData.requestId || '').slice(0, 8);
-
-        var elapsed = '';
-        if (window._cmdTimers && window._cmdTimers[respData.requestId]) {
-          var ms = Date.now() - window._cmdTimers[respData.requestId];
-          elapsed = ' (' + ms + 'ms)';
-          delete window._cmdTimers[respData.requestId];
-        }
-
-        if (!ok) { errTotal++; updateStats(); }
-
-        if (ok && respData.data) {
-          var data = respData.data;
-          var summary = '';
-          if (data.results && Array.isArray(data.results)) {
-            summary = data.results.length + ' result(s)';
-          } else if (data.fileName || data.editorType) {
-            summary = 'editor=' + (data.editorType || '?') + ' file="' + (data.fileName || '?') + '"';
-          } else {
-            var keys = Object.keys(data);
-            summary = keys.slice(0, 4).join(', ') + (keys.length > 4 ? '… +' + (keys.length - 4) : '');
-          }
-          if (summary) log('result: ' + summary, 'detail');
-        } else if (!ok && respData.error) {
-          log('error: [' + (respData.error.code || '?') + '] ' + (respData.error.message || ''), 'error');
-        }
-
-        ws.send(JSON.stringify(respData));
-        log('→ RESP [' + reqId + '] ' + (ok ? '✓' : '✗') + elapsed, ok ? 'success' : 'error');
-        return;
-      }
-
-      if (msg.type === 'ws-send' && (!ws || ws.readyState !== WebSocket.OPEN)) {
-        errTotal++; updateStats();
-        log('Cannot send: WebSocket not connected!', 'error');
-        return;
-      }
-
-      if (msg.type === 'heartbeat-pong') return;
-
-      if (msg.type === 'log') {
-        var levelClass = msg.level === 'error' ? 'error' : msg.level === 'success' ? 'success' : 'forward';
-        log(msg.message, levelClass);
-        return;
-      }
-
-      if (msg.type === 'editor-info' && msg.data) {
-        var d = msg.data;
-        var infoEl = document.getElementById('editorInfo');
-        infoEl.innerHTML = '🖊 <span>' + d.editorType + '</span> · ' + d.fileName + ' · ' + d.currentPage;
-        return;
-      }
-    };
-
-    /* ── Init ── */
-    (async function init() {
-      // Detect dev mode (may synchronously or asynchronously apply saved env)
-      detectDevMode();
-
-      // Render config based on current env (possibly updated by enableDevMode)
-      renderMcpConfig();
-
-      // Only fetch token + connect for cloud mode
-      if (currentMode === 'cloud') {
-        await fetchToken();
-        if (currentToken) connect();
-      } else if (currentMode === 'local') {
-        connect();
-      }
-
-      initComplete = true;
-    })();
-  </script>
+/* ── Init ── */
+setMode('local');
+</script>
 </body>
 </html>

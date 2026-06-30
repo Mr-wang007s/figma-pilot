@@ -4,7 +4,6 @@
   "api": "1.0.0",
   "main": "code.js",
   "capabilities": [],
-  "permissions": ["currentuser"],
   "enableProposedApi": false,
   "documentAccess": "dynamic-page",
   "editorType": [
@@ -16,19 +15,15 @@
   "ui": "ui.html",
   "networkAccess": {
     "allowedDomains": [
-      "https://fonts.googleapis.com",
-      "https://fonts.gstatic.com",
-      "https://vibe-design.up.railway.app",
-      "wss://vibe-design.up.railway.app"
+      "https://figma-pilot-production.up.railway.app",
+      "wss://figma-pilot-production.up.railway.app"
     ],
     "devAllowedDomains": [
       "http://localhost:3000",
       "ws://localhost:3000",
-      "https://fonts.googleapis.com",
-      "https://fonts.gstatic.com",
-      "https://*.up.railway.app",
-      "wss://*.up.railway.app"
+      "http://localhost:3055",
+      "ws://localhost:3055"
     ],
-    "reasoning": "Connects to cloud service (production/development) or local relay for AI-assisted design operations via MCP protocol."
+    "reasoning": "Connects to cloud service (or local relay) for AI-assisted design operations via MCP protocol."
   }
 }
