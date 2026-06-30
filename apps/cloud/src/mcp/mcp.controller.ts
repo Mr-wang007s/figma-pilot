@@ -3,7 +3,6 @@ import {
   Post,
   Get,
   Delete,
-  Param,
   Req,
   Res,
   HttpException,
@@ -13,6 +12,7 @@ import type { Request, Response } from 'express';
 import { TokenService } from '../token/token.service.js';
 import { McpService } from './mcp.service.js';
 import { ChannelService } from '../relay/channel.service.js';
+import { extractApiKey } from '../token/token.controller.js';
 
 @Controller('mcp')
 export class McpController {
@@ -22,32 +22,37 @@ export class McpController {
     private readonly channelService: ChannelService,
   ) {}
 
-  @Post(':token')
+  private authenticate(req: Request): string {
+    const apiKey = extractApiKey(req);
+    if (!apiKey || !this.tokenService.validateToken(apiKey)) {
+      throw new HttpException('Invalid or missing API key', HttpStatus.UNAUTHORIZED);
+    }
+    return apiKey;
+  }
+
+  @Post()
   async handlePost(
-    @Param('token') token: string,
     @Req() req: Request,
     @Res() res: Response,
   ) {
-    if (!this.tokenService.validateToken(token)) {
-      throw new HttpException('Invalid token', HttpStatus.UNAUTHORIZED);
-    }
+    const apiKey = this.authenticate(req);
 
-    if (!this.channelService.hasPlugin(token)) {
+    if (!this.channelService.hasPlugin(apiKey)) {
       throw new HttpException(
-        'No Figma plugin connected for this token. Please open the Figma Plugin first.',
+        'No Figma plugin connected. Please open the Figma Plugin first.',
         HttpStatus.SERVICE_UNAVAILABLE,
       );
     }
 
     try {
       const sessionId = req.headers['mcp-session-id'] as string | undefined;
-      const { transport } = await this.mcpService.getOrCreateTransport(token, sessionId);
+      const { transport } = await this.mcpService.getOrCreateTransport(apiKey, sessionId);
 
       await transport.handleRequest(req, res);
 
       const respSessionId = res.getHeader('mcp-session-id') as string | undefined;
       if (respSessionId) {
-        this.mcpService.storeTransport(token, respSessionId, transport);
+        this.mcpService.storeTransport(apiKey, respSessionId, transport);
       }
     } catch (error) {
       if (!res.headersSent) {
@@ -57,19 +62,16 @@ export class McpController {
     }
   }
 
-  @Get(':token')
+  @Get()
   async handleGet(
-    @Param('token') token: string,
     @Req() req: Request,
     @Res() res: Response,
   ) {
-    if (!this.tokenService.validateToken(token)) {
-      throw new HttpException('Invalid token', HttpStatus.UNAUTHORIZED);
-    }
+    const apiKey = this.authenticate(req);
 
     try {
       const sessionId = req.headers['mcp-session-id'] as string | undefined;
-      const { transport } = await this.mcpService.getOrCreateTransport(token, sessionId);
+      const { transport } = await this.mcpService.getOrCreateTransport(apiKey, sessionId);
       await transport.handleRequest(req, res);
     } catch (error) {
       if (!res.headersSent) {
@@ -79,23 +81,20 @@ export class McpController {
     }
   }
 
-  @Delete(':token')
+  @Delete()
   async handleDelete(
-    @Param('token') token: string,
     @Req() req: Request,
     @Res() res: Response,
   ) {
-    if (!this.tokenService.validateToken(token)) {
-      throw new HttpException('Invalid token', HttpStatus.UNAUTHORIZED);
-    }
+    const apiKey = this.authenticate(req);
 
     try {
       const sessionId = req.headers['mcp-session-id'] as string | undefined;
       if (sessionId) {
-        const { transport } = await this.mcpService.getOrCreateTransport(token, sessionId);
+        const { transport } = await this.mcpService.getOrCreateTransport(apiKey, sessionId);
         await transport.handleRequest(req, res);
       } else {
-        this.mcpService.closeAllSessions(token);
+        this.mcpService.closeAllSessions(apiKey);
         res.status(200).json({ closed: true });
       }
     } catch (error) {

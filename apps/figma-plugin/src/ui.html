@@ -128,7 +128,7 @@ body {
   background: hsl(240 10% 4%); color: hsl(0 0% 82%);
   padding: 10px 12px; border-radius: 6px;
   overflow-x: auto; white-space: pre;
-  max-height: 110px; cursor: pointer;
+  max-height: 140px; cursor: pointer;
   margin-top: 8px;
   transition: background .12s;
 }
@@ -281,31 +281,28 @@ body {
     <!-- ═══ REMOTE SECTION ═══ -->
     <div id="remoteSection" class="hidden">
 
-      <!-- Token -->
       <div class="card">
         <div class="card-body">
+          <!-- API Key input -->
           <div class="field">
             <div class="field-lbl">
-              <span>Token</span>
-              <button class="icon-btn" onclick="refreshToken()" title="Regenerate token">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+              <span>API Key</span>
+              <button class="icon-btn" onclick="verifyApiKey()" title="Verify API Key">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
               </button>
             </div>
-            <div class="token-row">
-              <span class="token-val dim" id="tokenVal">Generating…</span>
+            <input class="input" id="apiKeyInput" type="password" placeholder="fp_xxxxxxxx" spellcheck="false" oninput="onApiKeyInput()" />
+            <div class="token-row" style="margin-top:2px">
+              <span class="token-val dim" id="apiKeyStatus" style="font-size:9px"></span>
             </div>
           </div>
 
-          <!-- MCP Config -->
+          <!-- MCP Config JSON -->
           <div class="field">
             <div class="field-lbl">
               <span>MCP Config</span>
-              <div class="tabs">
-                <button class="tab on" id="tabClaude" onclick="switchTab('claude')">Claude</button>
-                <button class="tab" id="tabCursor" onclick="switchTab('cursor')">Cursor</button>
-              </div>
             </div>
-            <div class="code-block dim" id="mcpCode" onclick="copyConfig()">Waiting for token…</div>
+            <div class="code-block" id="mcpCode" onclick="copyConfig()">Enter API Key above…</div>
             <div class="copy-bar">
               <button class="btn-copy" id="copyBtn" onclick="copyConfig()">
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
@@ -377,14 +374,14 @@ body {
    Design Pilot — Plugin UI
    ═══════════════════════════════════════ */
 
-var CLOUD_URL = 'https://figma-pilot.up.railway.app';
+var CLOUD_URL = 'https://figma-pilot-production.up.railway.app';
 var LOCAL_URL = 'ws://localhost:3055';
 var DEF_CH = 'default';
 
 var ws = null, rTimer = null, rAttempt = 0;
 var connAt = null;
 var cmdN = 0, errN = 0;
-var token = null, mode = 'local', tab = 'claude';
+var apiKey = null, mode = 'local';
 var MAX_LOG = 150;
 var R_DELAYS = [1000, 2000, 4000, 8000, 16000, 30000];
 
@@ -456,57 +453,61 @@ function setMode(m) {
   document.getElementById('tabRemote').className = 'tab-bar-item' + (isR ? ' on' : '');
   document.getElementById('remoteSection').classList.toggle('hidden', !isR);
   document.getElementById('localSection').classList.toggle('hidden', isR);
-  if (isR && !token) fetchToken();
+  if (isR) loadApiKey();
   log('Mode: ' + (isR ? 'Remote' : 'Local'));
 }
 
-/* ── Token ── */
-async function fetchToken() {
-  var el = document.getElementById('tokenVal');
-  var code = document.getElementById('mcpCode');
-  el.textContent = 'Generating…'; el.className = 'token-val dim';
-  code.textContent = 'Waiting for token…'; code.className = 'code-block dim';
-
+/* ── API Key ── */
+function loadApiKey() {
   var saved = null;
-  try { saved = localStorage.getItem('fp-token'); } catch(_){}
+  try { saved = localStorage.getItem('fp-apikey'); } catch(_){}
   if (saved) {
-    try {
-      var r = await fetch(getBaseUrl() + '/api/token/' + saved);
-      if (r.ok) {
-        token = saved;
-        el.textContent = token; el.className = 'token-val';
-        updateMcp();
-        log('Token restored', 'success');
-        return;
-      }
-    } catch(_){}
-  }
-  try {
-    var r = await fetch(getBaseUrl() + '/api/token', { method: 'POST' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    var d = await r.json();
-    token = d.token;
-    try { localStorage.setItem('fp-token', token); } catch(_){}
-    el.textContent = token; el.className = 'token-val';
+    apiKey = saved;
+    document.getElementById('apiKeyInput').value = saved;
     updateMcp();
-    log('Token generated', 'success');
-  } catch(e) {
-    el.textContent = 'Failed — click ↻ to retry';
-    el.className = 'token-val err';
-    code.textContent = 'Token required'; code.className = 'code-block dim';
-    log('Token error: ' + e.message, 'error');
-    errN++; updStats();
+    log('API Key loaded from storage', 'success');
   }
 }
 
-async function refreshToken() {
-  if (token) {
-    try { await fetch(getBaseUrl() + '/api/token/' + token, { method: 'DELETE' }); } catch(_){}
+function onApiKeyInput() {
+  var val = document.getElementById('apiKeyInput').value.trim();
+  apiKey = val || null;
+  if (apiKey) {
+    try { localStorage.setItem('fp-apikey', apiKey); } catch(_){}
+  } else {
+    try { localStorage.removeItem('fp-apikey'); } catch(_){}
   }
-  try { localStorage.removeItem('fp-token'); } catch(_){}
-  token = null;
-  if (ws) disconnect();
-  await fetchToken();
+  updateMcp();
+  document.getElementById('apiKeyStatus').textContent = '';
+  document.getElementById('apiKeyStatus').className = 'token-val dim';
+}
+
+async function verifyApiKey() {
+  if (!apiKey) {
+    document.getElementById('apiKeyStatus').textContent = 'Please enter an API Key';
+    document.getElementById('apiKeyStatus').className = 'token-val err';
+    return;
+  }
+  var status = document.getElementById('apiKeyStatus');
+  status.textContent = 'Verifying…';
+  status.className = 'token-val dim';
+  try {
+    var r = await fetch(getBaseUrl() + '/api/verify?key=' + encodeURIComponent(apiKey));
+    if (r.ok) {
+      status.textContent = '✓ Valid';
+      status.className = 'token-val';
+      status.style.color = 'hsl(var(--success))';
+      log('API Key verified', 'success');
+    } else {
+      status.textContent = '✗ Invalid key';
+      status.className = 'token-val err';
+      log('API Key invalid', 'error');
+    }
+  } catch(e) {
+    status.textContent = '✗ Server unreachable';
+    status.className = 'token-val err';
+    log('Verify error: ' + e.message, 'error');
+  }
 }
 
 function getBaseUrl() { return CLOUD_URL; }
@@ -514,27 +515,26 @@ function getBaseUrl() { return CLOUD_URL; }
 function getWsUrl() {
   if (mode === 'local') return document.getElementById('relayUrl').value.trim() || LOCAL_URL;
   var base = getBaseUrl().replace(/^https:\/\//, 'wss://').replace(/^http:\/\//, 'ws://');
-  return base + '/ws/' + (token || '');
+  return base + '/ws?key=' + encodeURIComponent(apiKey || '');
 }
 
 /* ── MCP Config ── */
 function updateMcp() {
-  if (!token) return;
   var el = document.getElementById('mcpCode');
-  var url = getBaseUrl() + '/mcp/' + token;
-  if (tab === 'claude') {
-    el.textContent = JSON.stringify({ mcpServers: { 'design-pilot': { url: url } } }, null, 2);
-  } else {
-    el.textContent = url;
+  if (!apiKey) {
+    el.textContent = 'Enter API Key above…';
+    el.className = 'code-block dim';
+    return;
   }
+  var config = {
+    mcpServers: {
+      'design-pilot': {
+        url: getBaseUrl() + '/mcp?key=' + apiKey
+      }
+    }
+  };
+  el.textContent = JSON.stringify(config, null, 2);
   el.className = 'code-block';
-}
-
-function switchTab(t) {
-  tab = t;
-  document.getElementById('tabClaude').className = 'tab' + (t === 'claude' ? ' on' : '');
-  document.getElementById('tabCursor').className = 'tab' + (t === 'cursor' ? ' on' : '');
-  updateMcp();
 }
 
 async function copyConfig() {
@@ -566,7 +566,7 @@ function updStats() {
 function connect() {
   var url;
   if (mode === 'cloud') {
-    if (!token) { log('No token. Click ↻ to regenerate.', 'error'); return; }
+    if (!apiKey) { log('No API Key. Enter your key in the field above.', 'error'); return; }
     url = getWsUrl();
   } else {
     url = document.getElementById('relayUrl').value.trim() || LOCAL_URL;

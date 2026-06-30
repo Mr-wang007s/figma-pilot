@@ -41,5 +41,10 @@ tests/results/
 # CodeBuddy memory
 .codebuddy/memory/
 
+# Temp deploy/test scripts
+start-cloud.mjs
+test-cloud.mjs
+rw.cmd
+
 # Misc junk files
 {try{const

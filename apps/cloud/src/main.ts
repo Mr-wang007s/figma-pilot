@@ -25,12 +25,13 @@ async function bootstrap() {
   // Setup WebSocket upgrade handling on the underlying HTTP server
   const httpServer = app.getHttpServer();
   const relayGateway = app.get((await import('./relay/relay.gateway.js')).RelayGateway);
-  setupWebSocket(httpServer, relayGateway);
+  const tokenService = app.get((await import('./token/token.service.js')).TokenService);
+  setupWebSocket(httpServer, relayGateway, tokenService);
 
   console.log(`[Cloud] vibe-design cloud service running on port ${port}`);
   console.log(`[Cloud] Health: http://localhost:${port}/health`);
-  console.log(`[Cloud] MCP:    POST http://localhost:${port}/mcp/:token`);
-  console.log(`[Cloud] WS:     ws://localhost:${port}/ws/:token`);
+  console.log(`[Cloud] MCP:    POST http://localhost:${port}/mcp?key=<API_KEY>`);
+  console.log(`[Cloud] WS:     ws://localhost:${port}/ws?key=<API_KEY>`);
 }
 
 bootstrap().catch((err) => {

@@ -1,0 +1,58 @@
+# === Railway 部署忽略文件 ===
+# Railway `up` 命令上传时会排除这些文件，减少上传体积和构建时间
+
+# 构建产物（Docker 内重新构建）
+dist/
+*.tsbuildinfo
+
+# 开发依赖
+node_modules/
+
+# Turborepo 缓存
+.turbo/
+
+# 测试
+tests/
+**/*.test.ts
+**/*.spec.ts
+
+# 文档与规范
+docs/
+openspec/
+*.md
+!README.md
+
+# 本地配置与脚本
+.env
+.env.*
+mcp-config.json
+deploy-railway.cmd
+start-cloud.mjs
+test-cloud.mjs
+rw.cmd
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# 数据库文件
+*.db
+*.db-shm
+*.db-wal
+
+# 日志
+*.log
+
+# Figma Plugin 源码（云端不需要）
+apps/figma-plugin/src/
+
+# CodeBuddy
+.codebuddy/
+
+# Debug scripts
+_*.cjs
+_*.js

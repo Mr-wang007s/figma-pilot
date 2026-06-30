@@ -1,55 +1,79 @@
-# Builder stage
+# ============================================
+# Figma Pilot — Cloud Service Dockerfile
+# Multi-stage build: builder → runner
+# ============================================
+
+# ---------- Builder stage ----------
 FROM node:20-slim AS builder
 
 WORKDIR /app
 
-# Copy workspace config
-COPY package.json package-lock.json ./
-COPY turbo.json ./
+# 1) Copy lockfiles first (maximizes Docker layer cache)
+COPY package.json package-lock.json turbo.json ./
 
-# Copy only packages/apps needed for cloud build
+# 2) Copy ALL workspace package.json files (npm ci needs full workspace graph)
 COPY packages/shared/package.json packages/shared/
 COPY packages/mcp-server/package.json packages/mcp-server/
+COPY packages/relay/package.json packages/relay/
+COPY packages/plugin/package.json packages/plugin/
 COPY apps/cloud/package.json apps/cloud/
+COPY apps/figma-plugin/package.json apps/figma-plugin/
+COPY apps/local/package.json apps/local/
 
-# Install dependencies
+# 3) Install ALL dependencies (dev included — needed for tsc build)
 RUN npm ci --legacy-peer-deps
 
-# Copy source code
+# 4) Copy source code for cloud and its deps only
 COPY packages/shared/ packages/shared/
 COPY packages/mcp-server/ packages/mcp-server/
 COPY apps/cloud/ apps/cloud/
 
-# Build: shared → mcp-server → cloud
+# 5) Build dependency chain: shared → mcp-server → cloud
 RUN npx turbo build --filter=@vibe-design/cloud-app
 
-# Runner stage
+# ---------- Runner stage ----------
 FROM node:20-slim AS runner
 
 WORKDIR /app
 
-ENV NODE_ENV=production
-ENV PORT=3000
+# Non-root user for security
+RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
 
-# Copy built artifacts
-COPY --from=builder /app/package.json /app/package-lock.json ./
-COPY --from=builder /app/turbo.json ./
+ENV NODE_ENV=production
+
+# Copy workspace scaffolding
+COPY --from=builder /app/package.json /app/package-lock.json /app/turbo.json ./
+
+# Copy ALL workspace package.json stubs (npm ci needs the full workspace graph
+# even if we only install deps for a subset of workspaces)
 COPY --from=builder /app/packages/shared/package.json packages/shared/
-COPY --from=builder /app/packages/shared/dist/ packages/shared/dist/
 COPY --from=builder /app/packages/mcp-server/package.json packages/mcp-server/
-COPY --from=builder /app/packages/mcp-server/dist/ packages/mcp-server/dist/
+COPY --from=builder /app/packages/relay/package.json packages/relay/
+COPY --from=builder /app/packages/plugin/package.json packages/plugin/
 COPY --from=builder /app/apps/cloud/package.json apps/cloud/
+COPY --from=builder /app/apps/figma-plugin/package.json apps/figma-plugin/
+COPY --from=builder /app/apps/local/package.json apps/local/
+
+# Copy built dist artifacts only (no source code in production)
+COPY --from=builder /app/packages/shared/dist/ packages/shared/dist/
+COPY --from=builder /app/packages/mcp-server/dist/ packages/mcp-server/dist/
 COPY --from=builder /app/apps/cloud/dist/ apps/cloud/dist/
 
 # Install production dependencies only
-RUN npm ci --legacy-peer-deps --omit=dev --workspace=apps/cloud --workspace=packages/mcp-server --workspace=packages/shared
+RUN npm ci --legacy-peer-deps --omit=dev \
+      --workspace=apps/cloud \
+      --workspace=packages/mcp-server \
+      --workspace=packages/shared \
+    && npm cache clean --force
 
-# Expose port
-EXPOSE 3000
+# Switch to non-root user
+USER appuser
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD node -e "const http=require('http');const r=http.get('http://localhost:3000/health',s=>{process.exit(s.statusCode===200?0:1)});r.on('error',()=>process.exit(1))"
+# Railway injects PORT at runtime — default to 3000
+EXPOSE ${PORT:-3000}
 
-# Start
+# Health check (uses PORT env var)
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD node -e "const p=process.env.PORT||3000;const http=require('http');http.get('http://localhost:'+p+'/health',r=>{process.exit(r.statusCode===200?0:1)}).on('error',()=>process.exit(1))"
+
 CMD ["node", "apps/cloud/dist/main.js"]

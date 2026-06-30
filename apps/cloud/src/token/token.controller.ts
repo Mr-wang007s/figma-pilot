@@ -1,36 +1,33 @@
-import { Controller, Post, Get, Delete, Param, HttpException, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Req, HttpException, HttpStatus } from '@nestjs/common';
+import type { Request } from 'express';
 import { TokenService } from './token.service.js';
 
-@Controller('api/token')
+@Controller('api')
 export class TokenController {
   constructor(private readonly tokenService: TokenService) {}
 
-  @Post()
-  createToken() {
-    const info = this.tokenService.generateToken();
-    return { token: info.token, createdAt: info.createdAt };
-  }
-
-  @Get(':token')
-  getToken(@Param('token') token: string) {
-    const info = this.tokenService.getTokenInfo(token);
-    if (!info) {
-      throw new HttpException('Token not found', HttpStatus.NOT_FOUND);
+  /**
+   * GET /api/verify — Verify an API key is valid.
+   * Pass the key via query param ?key=xxx
+   */
+  @Get('verify')
+  verifyKey(@Req() req: Request) {
+    const key = extractApiKey(req);
+    if (!key) {
+      throw new HttpException('Missing API key (use ?key=)', HttpStatus.UNAUTHORIZED);
     }
-    return {
-      token: info.token,
-      createdAt: info.createdAt,
-      lastSeenAt: info.lastSeenAt,
-      valid: true,
-    };
-  }
-
-  @Delete(':token')
-  revokeToken(@Param('token') token: string) {
-    const deleted = this.tokenService.revokeToken(token);
-    if (!deleted) {
-      throw new HttpException('Token not found', HttpStatus.NOT_FOUND);
+    if (!this.tokenService.validateToken(key)) {
+      throw new HttpException('Invalid API key', HttpStatus.UNAUTHORIZED);
     }
-    return { revoked: true };
+    return { valid: true };
   }
+}
+
+/** Extract API key from query param ?key=xxx */
+export function extractApiKey(req: Request): string | null {
+  const queryKey = req.query?.key;
+  if (typeof queryKey === 'string' && queryKey.trim()) {
+    return queryKey.trim();
+  }
+  return null;
 }
