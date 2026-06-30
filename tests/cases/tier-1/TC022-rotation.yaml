@@ -1,0 +1,37 @@
+id: TC022
+name: Rotation roundtrip
+tier: 1
+tags: [batch_design, rotation, roundtrip]
+setup:
+  operations: |
+    root=I(document,{type:"frame",name:"__tc022__",width:400,height:400,x:99999,y:99999})
+    r1=I(root,{type:"rectangle",name:"Rot45",width:100,height:100,x:50,y:50,rotation:45,fills:[{type:"SOLID",color:{r:0.25,g:0.48,b:1},opacity:1}]})
+    r2=I(root,{type:"rectangle",name:"Rot90",width:100,height:100,x:200,y:50,rotation:90,fills:[{type:"SOLID",color:{r:0.93,g:0.26,b:0.26},opacity:1}]})
+    r3=I(root,{type:"rectangle",name:"RotNeg30",width:100,height:100,x:50,y:200,rotation:-30,fills:[{type:"SOLID",color:{r:0.15,g:0.65,b:0.4},opacity:1}]})
+cleanup: true
+assertions:
+  L0:
+    - type: no_error
+  L1:
+    - type: node_exists
+      name: "Rot45"
+      nodeType: "RECTANGLE"
+    - type: node_exists
+      name: "Rot90"
+      nodeType: "RECTANGLE"
+    - type: node_exists
+      name: "RotNeg30"
+      nodeType: "RECTANGLE"
+  L2:
+    - type: property_match
+      name: "Rot45"
+      checks:
+        rotation: 45
+    - type: property_match
+      name: "Rot90"
+      checks:
+        rotation: 90
+    - type: property_match
+      name: "RotNeg30"
+      checks:
+        rotation: -30

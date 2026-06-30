@@ -1,0 +1,72 @@
+import { Tabs, Tab } from '@theme';
+
+# MCP 配置
+
+## 什么是 MCP？
+
+MCP（Model Context Protocol，模型上下文协议）是一个让 AI 工具连接外部服务的标准。design-pilot 使用 MCP 将 Figma 设计工具暴露给 Claude Code、Cursor 等 AI 代理。
+
+## 配置格式
+
+MCP 配置是一个 JSON 对象，告诉你的 AI 工具在哪里找到 design-pilot：
+
+```json title="MCP 配置" {3}
+{
+  "mcpServers": {
+    "design-pilot": {
+      "url": "https://vibe-design.up.railway.app/mcp/<your-token>"
+    }
+  }
+}
+```
+
+:::warning
+`<your-token>` 对每个会话是唯一的，**可能会过期**。如果 AI 工具报告连接错误，请从 Figma 插件复制新的配置。
+:::
+
+## 按 AI 工具配置
+
+<Tabs>
+  <Tab label="Claude Code">
+
+1. 打开 Figma 插件，在 MCP Configuration 区域点击 **Copy**
+2. 在 Claude Code 中，将配置粘贴到 MCP 设置中
+3. Claude Code 会自动发现 design-pilot 的 14 个工具
+4. 开始与 Claude 聊天来操作你的 Figma 设计
+
+```bash
+# 或通过 CLI 添加
+claude mcp add-json design-pilot '{"url":"https://vibe-design.up.railway.app/mcp/<your-token>"}'
+```
+
+  </Tab>
+  <Tab label="Cursor">
+
+1. 打开 Figma 插件，在 MCP Configuration 区域点击 **Copy**
+2. 在 Cursor 中，进入 **Settings → MCP**
+3. 点击 **Add new MCP server** 并粘贴配置
+4. Cursor 会连接并在 Composer 中暴露设计工具
+
+  </Tab>
+  <Tab label="其他 MCP 客户端">
+
+任何支持 MCP 协议的工具都可以连接 design-pilot。将服务器 URL 作为 Streamable HTTP MCP 端点添加：
+
+```
+https://vibe-design.up.railway.app/mcp/<your-token>
+```
+
+  </Tab>
+</Tabs>
+
+## 验证连接
+
+配置完成后，验证连接：
+
+1. 检查 Figma 插件——Activity 日志应显示连接事件
+2. 在 AI 工具中尝试简单命令：*"我在 Figma 的哪个页面？"*
+3. 如果 AI 回复了你的 Figma 文件信息，说明连接正常 ✅
+
+:::tip
+如果插件显示 **ONLINE** 且 Activity 日志显示 **"Channel joined"**，连接已就绪。
+:::

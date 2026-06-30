@@ -1,0 +1,29 @@
+id: TC024
+name: Text properties roundtrip
+tier: 1
+tags: [batch_design, text, letter-spacing, line-height, text-align, roundtrip]
+setup:
+  operations: |
+    root=I(document,{type:"frame",name:"__tc024__",width:400,height:300,x:99999,y:99999})
+    t1=I(root,{type:"text",name:"SpacedText",content:"Letter Spacing",fontSize:16,letterSpacing:2,fills:[{type:"SOLID",color:{r:0,g:0,b:0},opacity:1}]})
+    t2=I(root,{type:"text",name:"TallText",content:"Line Height",fontSize:16,lineHeight:32,fills:[{type:"SOLID",color:{r:0,g:0,b:0},opacity:1}]})
+    t3=I(root,{type:"text",name:"CenteredText",content:"Centered",fontSize:16,textAlignHorizontal:"CENTER",fills:[{type:"SOLID",color:{r:0,g:0,b:0},opacity:1}]})
+cleanup: true
+assertions:
+  L0:
+    - type: no_error
+  L1:
+    - type: node_exists
+      name: "SpacedText"
+      nodeType: "TEXT"
+    - type: node_exists
+      name: "TallText"
+      nodeType: "TEXT"
+    - type: node_exists
+      name: "CenteredText"
+      nodeType: "TEXT"
+  L2:
+    - type: property_match
+      name: "CenteredText"
+      checks:
+        textAlignHorizontal: "CENTER"

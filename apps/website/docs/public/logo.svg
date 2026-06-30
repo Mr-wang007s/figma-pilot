@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!--
+    design-pilot Logo — Final
+
+    几何严格推导:
+    ═══════════════
+    正三角形三顶点为弧线圆心, 三角形中心在原点 (0,0)
+    外接圆半径 d = 68
+    → 顶点 A = (0, -68)                  [上]
+    → 顶点 B = (58.9, 34)                [右下]  (68×cos(-30°), 68×sin(-30°) → 58.9, 34)
+    → 顶点 C = (-58.9, 34)               [左下]
+    → 重心 = (0, 0) ✓
+
+    弧线半径 R = 100
+    描边宽度 sw = 32
+    周长 C = 2π×100 = 628.3
+    弧度 240° → 弧长 = 628.3 × 2/3 = 418.9
+    间隙 = 628.3 - 418.9 = 209.4
+    → dasharray = "419 209"
+
+    dashoffset 控制开口方向:
+    让开口朝正三角形对边中点 → 每瓣开口指向对面
+    offset = -(C × 150/360) = -(628.3 × 150/360) = -261.8 ≈ -262
+
+    viewBox 安全区校验:
+    最远点 = 圆心偏移(68) + 半径(100) + 半描边(16) = 184
+    184/256 = 71.9% → 四周留白 28% ✓ (超过 12% 安全区要求)
+
+    交织绘制顺序:
+    层1: 瓣A(上)       — 底层
+    层2: 瓣B(右下)     — 盖住瓣A尾端
+    层3: 瓣C(左下)     — 盖住瓣B尾端
+    层4: 瓣A头端补绘   — 盖住瓣C尾端 → 三环交织完成
+  -->
+  <defs>
+    <linearGradient id="gA" gradientTransform="rotate(30)">
+      <stop offset="0%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#60a5fa"/>
+    </linearGradient>
+    <linearGradient id="gB" gradientTransform="rotate(150)">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#2dd4bf"/>
+    </linearGradient>
+    <linearGradient id="gC" gradientTransform="rotate(270)">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <linearGradient id="gP" x1=".5" y1="0" x2=".5" y2="1">
+      <stop offset="0%" stop-color="#fff"/>
+      <stop offset="100%" stop-color="#a78bfa"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 精确居中: viewBox 中心 (256,256) -->
+  <g transform="translate(256,256)">
+
+    <!-- 层1: 瓣A (上, 紫→蓝) -->
+    <circle cx="0" cy="-68" r="100"
+      fill="none" stroke="url(#gA)" stroke-width="32" stroke-linecap="round"
+      stroke-dasharray="419 209" stroke-dashoffset="-262"
+    />
+
+    <!-- 层2: 瓣B (右下, 蓝→青) -->
+    <g transform="rotate(120)">
+      <circle cx="0" cy="-68" r="100"
+        fill="none" stroke="url(#gB)" stroke-width="32" stroke-linecap="round"
+        stroke-dasharray="419 209" stroke-dashoffset="-262"
+      />
+    </g>
+
+    <!-- 层3: 瓣C (左下, 青→紫) -->
+    <g transform="rotate(240)">
+      <circle cx="0" cy="-68" r="100"
+        fill="none" stroke="url(#gC)" stroke-width="32" stroke-linecap="round"
+        stroke-dasharray="419 209" stroke-dashoffset="-262"
+      />
+    </g>
+
+    <!-- 层4: 瓣A头端补绘 (盖住瓣C尾端, 完成交织) -->
+    <!-- 只画弧长的前 140px (约 80°) -->
+    <circle cx="0" cy="-68" r="100"
+      fill="none" stroke="url(#gA)" stroke-width="32" stroke-linecap="round"
+      stroke-dasharray="140 489" stroke-dashoffset="-262"
+    />
+
+    <!-- 中心指针 -->
+    <path d="M 0,-36 L -17,17 L 0,7 L 17,17 Z" fill="url(#gP)"/>
+
+  </g>
+</svg>

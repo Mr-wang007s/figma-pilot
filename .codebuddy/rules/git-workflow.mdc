@@ -1,0 +1,281 @@
+---
+description: 
+alwaysApply: true
+enabled: true
+updatedAt: 2026-03-24T11:31:23.324Z
+provider: 
+---
+
+# Git 工作流规则
+
+## 核心原则
+
+本项目采用**功能分支工作流**,所有开发必须在独立分支上进行,完成后通过 PR 合并到 master。
+
+## 分支策略
+
+### 主分支
+- `master`: 生产分支,受保护,只接受 PR 合并
+- **禁止直接在 master 上提交代码**
+
+### 功能分支命名规范
+- `feature/<feature-name>`: 新功能开发
+- `fix/<bug-description>`: Bug 修复
+- `refactor/<scope>`: 代码重构
+- `docs/<topic>`: 文档更新
+- `release/v<version>`: 版本发布
+
+### 分支生命周期
+- **短期存在**: 每个分支只负责一个明确的任务
+- **及时合并**: 完成后立即创建 PR 并合并
+- **合并后删除**: PR 合并后立即删除本地和远程分支
+
+## AI 执行规则
+
+### 1. 开始新任务时
+
+当用户要求开发新功能或修复 bug 时,AI 必须:
+
+```bash
+# 1. 确保在 master 分支
+git checkout master
+
+# 2. 更新到最新
+git pull origin master
+
+# 3. 创建功能分支
+git checkout -b feature/<descriptive-name>
+# 或
+git checkout -b fix/<bug-description>
+```
+
+**触发条件**:
+- 用户说"开发新功能"
+- 用户说"添加xxx"
+- 用户说"修复xxx bug"
+- 任何需要修改代码的新任务
+
+### 2. 开发过程中
+
+- 正常提交代码,遵循 Conventional Commits 规范
+- 每个逻辑单元提交一次
+- 提交信息清晰描述变更内容
+
+```bash
+git add .
+git commit -m "feat: add user authentication"
+git commit -m "fix: resolve connection timeout"
+git commit -m "refactor: improve code structure"
+```
+
+### 3. 完成开发后
+
+当功能开发完成时,AI 必须自动:
+
+```bash
+# 1. 构建验证
+npm run build
+
+# 2. 推送分支
+git push -u origin <current-branch>
+
+# 3. 创建 PR
+gh pr create \
+  --base master \
+  --head <current-branch> \
+  --title "<type>: <description>" \
+  --body "## 变更说明
+<详细描述>
+
+## 测试
+- [x] 构建成功
+- [x] 功能测试完成"
+```
+
+**触发条件**:
+- 用户说"完成了"、"提交代码"、"创建 PR"
+- AI 判断功能开发已完成
+
+### 4. PR 合并后
+
+PR 合并后,AI 必须自动清理:
+
+```bash
+# 1. 切回 master
+git checkout master
+
+# 2. 更新 master
+git pull origin master
+
+# 3. 删除本地分支
+git branch -D <merged-branch>
+
+# 4. 删除远程分支(如果未自动删除)
+git push origin --delete <merged-branch>
+
+# 5. 清理引用
+git fetch --prune
+```
+
+### 5. 长时间开发时
+
+如果功能分支存在时间较长,定期同步 master:
+
+```bash
+git fetch origin master
+git rebase origin/master
+```
+
+## 提交信息规范
+
+遵循 [Conventional Commits](https://www.conventionalcommits.org/):
+
+```
+<type>(<scope>): <subject>
+
+<body>
+
+<footer>
+```
+
+### 类型(type)
+- `feat`: 新功能
+- `fix`: Bug 修复
+- `refactor`: 重构(不改变功能)
+- `docs`: 文档更新
+- `style`: 代码格式(不影响功能)
+- `perf`: 性能优化
+- `test`: 测试相关
+- `chore`: 构建/工具变动
+
+### 作用域(scope)
+- `figma-plugin`: Figma 插件
+- `server`: 后端服务
+- `mcp-server`: MCP 服务器
+- `shared`: 共享代码
+- 可选,如果变更范围明确
+
+### 示例
+```
+feat(figma-plugin): add connection status indicator
+fix(server): resolve token persistence issue
+refactor: improve monorepo structure
+chore: release v0.3.0
+```
+
+## 冲突处理
+
+如果出现合并冲突:
+
+1. **优先使用 rebase**:
+```bash
+git fetch origin master
+git rebase origin/master
+```
+
+2. **如果 rebase 失败,使用 merge**:
+```bash
+git fetch origin master
+git merge origin/master
+```
+
+3. **解决冲突后**:
+```bash
+# rebase 模式
+git rebase --continue
+
+# merge 模式
+git commit -m "chore: resolve merge conflicts"
+```
+
+## 检查清单
+
+AI 在每次操作前/后必须验证:
+
+### 开始新任务前
+- [ ] 当前在 master 分支
+- [ ] master 分支已是最新
+- [ ] 工作区干净(无未提交变更)
+
+### 创建 PR 前
+- [ ] 代码已构建成功
+- [ ] 提交信息符合规范
+- [ ] 分支已推送到远程
+
+### PR 合并后
+- [ ] 已切回 master 分支
+- [ ] master 已更新到最新
+- [ ] 功能分支已删除(本地+远程)
+
+## 禁止操作
+
+AI **绝对不允许**执行以下操作:
+
+❌ 直接在 master 分支上提交代码
+❌ 使用 `git push --force` 到 master
+❌ 跳过 PR 直接合并
+❌ 在 PR 未合并时删除分支
+❌ 修改 git config
+❌ 使用 `--no-verify` 跳过 hooks
+
+## 特殊场景
+
+### 发布版本时
+参考 `changeset` 规则,创建 changeset 并执行版本升级流程。
+
+### 紧急修复
+仍然遵循分支流程,但使用 `fix/` 前缀并在 PR 中标注紧急程度。
+
+### 多人协作
+- 始终基于最新的 master 创建分支
+- 定期 rebase master 避免大量冲突
+- PR 应该小而频繁,避免长时间未合并
+
+## 自动化提示
+
+当 AI 检测到以下情况时,应主动提醒或执行:
+
+- 当前不在 master 且要开始新任务 → 提示"需要先切回 master"
+- 功能开发完成但未创建 PR → 提示"是否创建 PR?"
+- PR 已合并但分支未删除 → 自动清理分支
+- 分支落后 master 很多提交 → 建议 rebase
+
+## 示例工作流程
+
+```bash
+# 场景: 用户说"添加用户登录功能"
+
+# Step 1: AI 自动执行
+git checkout master
+git pull origin master
+git checkout -b feature/user-login
+
+# Step 2: 开发过程(AI 根据需求编写代码并提交)
+git add .
+git commit -m "feat(figma-plugin): add login UI components"
+git commit -m "feat(server): implement login API endpoint"
+git commit -m "feat: integrate login flow"
+
+# Step 3: AI 自动执行
+npm run build  # 验证构建
+git push -u origin feature/user-login
+gh pr create --base master --head feature/user-login \
+  --title "feat: add user login functionality" \
+  --body "..."
+
+# Step 4: 用户合并 PR 后,AI 检测到并自动执行
+git checkout master
+git pull origin master
+git branch -D feature/user-login
+git push origin --delete feature/user-login
+git fetch --prune
+```
+
+## 总结
+
+这套规则确保:
+✅ 代码变更可追溯
+✅ master 分支始终稳定
+✅ 分支管理自动化
+✅ AI 能独立完成完整的开发流程
+✅ 符合现代 Git 最佳实践

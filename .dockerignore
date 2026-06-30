@@ -1,0 +1,59 @@
+# Dependencies (will be installed in Docker)
+node_modules/
+
+# Build output (will be built in Docker)
+dist/
+
+# Turborepo cache
+.turbo/
+
+# Git
+.git/
+.gitignore
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Tests
+tests/
+tests/results/
+
+# Documentation
+docs/
+*.md
+
+# Figma plugin (not needed for cloud)
+packages/plugin/
+packages/relay/
+
+# Local app (not needed for cloud)
+apps/local/
+
+# OpenSpec
+openspec/
+
+# Scripts
+scripts/
+
+# Debug / test
+_*.cjs
+_*.js
+
+# Docker
+*.log
+
+# CodeBuddy
+.codebuddy/
+
+# Railway config
+.railway/

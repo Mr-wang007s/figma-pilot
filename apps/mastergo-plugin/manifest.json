@@ -1,0 +1,15 @@
+{
+  "name": "design-pilot",
+  "id": 189000301836181,
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editor_type": [
+    "canvas",
+    "devMode"
+  ],
+  "capabilities": [
+    "inspect"
+  ],
+  "permissions": ["currentuser"]
+}

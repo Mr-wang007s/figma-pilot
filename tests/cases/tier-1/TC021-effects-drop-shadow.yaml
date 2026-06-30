@@ -1,0 +1,27 @@
+id: TC021
+name: Effects drop shadow roundtrip
+tier: 1
+tags: [batch_design, effects, drop-shadow, roundtrip]
+setup:
+  operations: |
+    root=I(document,{type:"frame",name:"__tc021__",width:400,height:300,x:99999,y:99999})
+    r1=I(root,{type:"rectangle",name:"ShadowRect",width:200,height:100,fills:[{type:"SOLID",color:{r:1,g:1,b:1},opacity:1}],effects:[{type:"DROP_SHADOW",color:{r:0,g:0,b:0,a:0.25},offset:{x:0,y:4},radius:12,spread:0,visible:true}]})
+    r2=I(root,{type:"rectangle",name:"InnerShadowRect",width:200,height:100,fills:[{type:"SOLID",color:{r:0.95,g:0.96,b:0.98},opacity:1}],effects:[{type:"INNER_SHADOW",color:{r:0,g:0,b:0,a:0.1},offset:{x:0,y:2},radius:4,spread:0,visible:true}]})
+cleanup: true
+assertions:
+  L0:
+    - type: no_error
+  L1:
+    - type: node_exists
+      name: "ShadowRect"
+      nodeType: "RECTANGLE"
+    - type: node_exists
+      name: "InnerShadowRect"
+      nodeType: "RECTANGLE"
+  L2:
+    - type: effects_type_match
+      name: "ShadowRect"
+      effectType: "DROP_SHADOW"
+    - type: effects_type_match
+      name: "InnerShadowRect"
+      effectType: "INNER_SHADOW"
