@@ -119,11 +119,14 @@ export async function applyBaseProps(node: SceneNode, props: Record<string, unkn
           break;
 
         // ── Position ──
+        // NOTE: x/y are DEFERRED to applyPositionAfterAppend() — they must be set
+        //   AFTER appendChild, because in MasterGo/Figma, x/y are relative to the
+        //   parent's coordinate system. If set BEFORE appendChild (while node is
+        //   still on the page), appendChild does not re-translate coordinates, so
+        //   the node ends up at (x - parent.x, y - parent.y) in local space.
         case 'x':
-          if ('x' in node) (node as any).x = Number(value);
-          break;
         case 'y':
-          if ('y' in node) (node as any).y = Number(value);
+          // handled in applyPositionAfterAppend()
           break;
 
         // ── Size — handled above via single resize call ──
@@ -344,6 +347,36 @@ export async function applyBaseProps(node: SceneNode, props: Record<string, unkn
     }
   }
 
+  return warnings;
+}
+
+/**
+ * Apply position (x, y) to a node AFTER it has been added to a parent.
+ *
+ * Why deferred:
+ *   In MasterGo/Figma plugin API, a node's x/y are relative to its parent's
+ *   coordinate system. When a freshly-created node lives on the page, setting
+ *   x=20 places it at absolute (20, 20). If we then appendChild it to a frame
+ *   positioned at (100949, 50000), the reparent does NOT re-translate the
+ *   coords — they stay as absolute values, so the child ends up at local
+ *   position (20 - 100949, 20 - 50000) = (-100929, -49980), i.e. far outside
+ *   the parent. Setting x/y AFTER appendChild avoids this pitfall.
+ *
+ * MUST be called after parent.appendChild(node).
+ */
+export function applyPositionAfterAppend(node: SceneNode, props: Record<string, unknown>): string[] {
+  const warnings: string[] = [];
+  try {
+    if (props.x !== undefined && 'x' in node) {
+      (node as any).x = Number(props.x);
+    }
+    if (props.y !== undefined && 'y' in node) {
+      (node as any).y = Number(props.y);
+    }
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    warnings.push(`position x/y: ${msg}`);
+  }
   return warnings;
 }
 
